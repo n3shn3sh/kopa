@@ -348,30 +348,51 @@ function parse(raw){
  if(changed){refresh();if(S.hand)return showRes(S.hand);return "ok"}
  return null;
 }
+let spkTimer=null,recRunning=false;
+function stopRec(){
+ if(rec){const r=rec;rec=null;r.onend=null;r.onresult=null;r.onerror=null;try{r.abort()}catch(e){}}
+ recRunning=false;
+}
+function doneSpeaking(){
+ if(!speaking)return;
+ speaking=false;clearTimeout(spkTimer);
+ if(voiceOn)setTimeout(startRec,250);
+}
 function say(txt){
  if(!window.speechSynthesis)return;
- speaking=true;try{rec&&rec.stop()}catch(e){}
+ speaking=true;stopRec();
+ clearTimeout(spkTimer);
+ spkTimer=setTimeout(doneSpeaking,2500+txt.length*90);
  const u=new SpeechSynthesisUtterance(txt);u.lang="pt-BR";u.rate=1.15;
- u.onend=()=>{speaking=false;if(voiceOn)startRec()};
- speechSynthesis.cancel();speechSynthesis.speak(u);
+ u.onend=doneSpeaking;u.onerror=doneSpeaking;
+ try{speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){doneSpeaking()}
 }
 function handleSpeech(txt){
  logEl.textContent="ouvi: "+txt;
- const r=parse(txt);
- if(r==="ask")say("Naipe igual ou diferente?");
- else if(r&&r.say)say(r.say);
- else if(r==="ok"){/* só ajuste de contexto */}
- else{say("Não entendi. Ouvi: "+txt.split(" ").slice(0,8).join(" "))}
+ try{
+  const r=parse(txt);
+  if(r==="ask")say("Naipe igual ou diferente?");
+  else if(r&&r.say)say(r.say);
+  else if(r==="ok"){/* só ajuste de contexto */}
+  else{say("Não entendi. Ouvi: "+txt.split(" ").slice(0,8).join(" "))}
+ }catch(err){
+  logEl.textContent="erro: "+err.message;
+  say("Deu erro. Repita.");
+ }
 }
 function startRec(){
  if(!SR){logEl.textContent="Este navegador não tem reconhecimento de voz. Use o Chrome.";return}
- if(speaking)return;
- rec=new SR();rec.lang="pt-BR";rec.continuous=true;rec.interimResults=false;
- rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)handleSpeech(e.results[i][0].transcript)};
- rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){voiceOn=false;micB.className="";micB.textContent="🎤 Bloqueado aqui";logEl.textContent="Microfone bloqueado nesta página. Baixe o arquivo HTML e abra no Chrome do computador."}};
- rec.onend=()=>{if(voiceOn&&!speaking)setTimeout(()=>{try{startRec()}catch(e){}},200)};
- try{rec.start()}catch(e){}
+ if(speaking||recRunning)return;
+ const r=new SR();rec=r;r.lang="pt-BR";r.continuous=true;r.interimResults=false;
+ r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)handleSpeech(e.results[i][0].transcript)};
+ r.onerror=e=>{
+  if(e.error==="not-allowed"||e.error==="service-not-allowed"){voiceOn=false;micB.className="";micB.textContent="🎤 Bloqueado aqui";logEl.textContent="Microfone bloqueado nesta página. Abra o arquivo no Chrome ou Safari do celular."}
+  else if(e.error!=="no-speech"&&e.error!=="aborted"){logEl.textContent="voz: "+e.error}
+ };
+ r.onend=()=>{recRunning=false;if(rec===r)rec=null;if(voiceOn&&!speaking)setTimeout(startRec,300)};
+ try{r.start();recRunning=true;logEl.textContent="ouvindo…"}catch(e){recRunning=false}
 }
+setInterval(()=>{if(voiceOn&&!speaking&&!recRunning)startRec()},2000);
 const pttB=document.getElementById('ptt');
 pttB.onclick=()=>{
  if(!SR){logEl.textContent="Este navegador não tem reconhecimento de voz. Use Chrome (Android) ou Safari (iPhone).";return}
@@ -384,6 +405,6 @@ pttB.onclick=()=>{
 };
 micB.onclick=()=>{
  voiceOn=!voiceOn;micB.className=voiceOn?"on":"";micB.textContent=voiceOn?"🎤 Contínuo: ouvindo":"🎤 Contínuo: desligado";
- if(voiceOn)startRec();else{try{rec&&rec.stop()}catch(e){}}
+ if(voiceOn)startRec();else{stopRec()}
 };
 </script></body></html>
