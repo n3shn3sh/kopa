@@ -7,8 +7,9 @@
 *{box-sizing:border-box}
 body{font-family:system-ui,sans-serif;margin:0;padding:10px;background:#f4f4f1;color:#222;max-width:640px;margin:auto}
 h1{font-size:16px;margin:2px 0 8px}
-.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.lab{font-size:12px;color:#555;margin:6px 0 3px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.lab{font-size:11px;color:#555;margin:4px 0 2px}
+button.cl{flex:0 0 auto;min-width:0;padding:8px 22px}
 button{font-size:16px;padding:10px 0;border:2px solid #bbb;background:#fff;border-radius:8px;flex:1;min-width:46px;font-weight:600}
 button.on{background:#222;color:#fff;border-color:#222}
 #res{border-radius:10px;padding:14px;text-align:center;color:#fff;background:var(--X);margin:8px 0}
@@ -90,9 +91,21 @@ function showRes(hand){
  el.innerHTML='<div class="a">'+d.t+'</div><div class="h">'+nm+' · '+S.opp+' adv. · '+(S.raised?"aumentaram":"sem aumento")+'</div><div class="e">equidade '+d.e.toFixed(1)+'% (justo '+(100/(S.opp+1)).toFixed(1)+'%)</div>';
  return d;
 }
+const OPENS={};
 function mk(id,items,cur,fn){
  const c=document.getElementById(id);c.innerHTML='';
- for(const [v,l] of items){const b=document.createElement('button');b.textContent=l;if(v===cur)b.className='on';b.onclick=()=>fn(v);c.appendChild(b);}
+ const open=!!OPENS[id];
+ for(const [v,l] of items){
+  const sel=(v===cur);
+  if(!open&&!sel)continue;
+  const b=document.createElement('button');b.textContent=l;if(sel)b.className=open?'on':'on cl';
+  b.onclick=()=>{
+   if(!open){OPENS[id]=true;mk(id,items,cur,fn);return}
+   OPENS[id]=false;
+   if(v===cur){mk(id,items,cur,fn)}else fn(v);
+  };
+  c.appendChild(b);
+ }
 }
 function drawCtl(){
  mk('opp',[1,2,3,4,5].map(n=>[n,String(n)]),S.opp,v=>{S.opp=v;refresh();refreshPost()});
@@ -107,8 +120,9 @@ function pairOrKey(a,b,suited){
 }
 function drawRanks(){
  const c=document.getElementById('rk');c.innerHTML='';
- for(const r of RK){const b=document.createElement('button');b.textContent=lbl(r);if(S.rank===r)b.className='on';
-  b.onclick=()=>{S.rank=S.rank===r?null:r;S.hand=null;drawRanks();drawOpts()};c.appendChild(b);}
+ const open=!!OPENS.rk||!S.rank;
+ for(const r of RK){if(!open&&S.rank!==r)continue;const b=document.createElement('button');b.textContent=lbl(r);if(S.rank===r)b.className='on'+(open?'':' cl');
+  b.onclick=()=>{if(!open){OPENS.rk=true;drawRanks();return}OPENS.rk=false;S.rank=r;S.hand=null;drawRanks();drawOpts()};c.appendChild(b);}
 }
 function drawOpts(){
  const c=document.getElementById('opt');c.innerHTML='';
