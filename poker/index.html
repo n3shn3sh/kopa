@@ -95,7 +95,7 @@ function mk(id,items,cur,fn){
  for(const [v,l] of items){
   const sel=(v===cur);
   if(!open&&!sel)continue;
-  const b=document.createElement('button');b.textContent=open?l:l+(SUF[id]||'');if(sel)b.className=open?'on':'on cl';
+  const b=document.createElement('button');b.textContent=open?l:l+(SUF[id]||'');if(sel)b.className=open?'on':'on cl';if(id==='sit'){b.style.background=v?'#c62828':'#2e7d32';b.style.borderColor=sel?'#000':b.style.background;b.style.color='#fff'}
   b.onclick=()=>{
    if(!open){OPENS[id]=true;mk(id,items,cur,fn);return}
    OPENS[id]=false;
