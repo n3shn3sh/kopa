@@ -361,6 +361,7 @@ function handleSpeech(txt){
  if(r==="ask")say("Naipe igual ou diferente?");
  else if(r&&r.say)say(r.say);
  else if(r==="ok"){/* só ajuste de contexto */}
+ else{say("Não entendi. Ouvi: "+txt.split(" ").slice(0,8).join(" "))}
 }
 function startRec(){
  if(!SR){logEl.textContent="Este navegador não tem reconhecimento de voz. Use o Chrome.";return}
