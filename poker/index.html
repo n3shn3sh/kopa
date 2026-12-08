@@ -218,14 +218,80 @@ function wetB(b){
  for(let lo=-1;lo<=8&&!str;lo++){let n=0;for(let k=0;k<5;k++)if(r.has(lo+k))n++;if(n>=3)str=true}
  return Math.max(...s)>=3||str;
 }
-function paintP(a,t,h,e){
+
+const BB_=371293;
+function catOf(cs){return Math.floor(Eng.ev(cs)/BB_)}
+function suitsOf(cs){const a=[0,0,0,0];cs.forEach(c=>a[Math.floor(c/13)]++);return a}
+function winMax(ranks){const r=new Set(ranks);if(r.has(12))r.add(-1);let best=0;for(let lo=-1;lo<=8;lo++){let n=0;for(let k=0;k<5;k++)if(r.has(lo+k))n++;if(n>best)best=n}return best}
+function countOuts(hero,b){
+ const all=[...hero,...b],used=new Set(all),now=catOf(all);let n=0,w=0;
+ const hr=[hero[0]%13,hero[1]%13],pocket=hr[0]===hr[1];
+ for(let c=0;c<52;c++){if(used.has(c))continue;
+  const af=catOf([...all,c]),bo=catOf([...b,c]),mine=hr.includes(c%13);
+  if(af<=now||af<=bo)continue;
+  if(af>=3||(af===2&&!pocket&&mine))n++;
+  else if(af===1&&now===0&&mine)w++;
+ }
+ return {s:n,w:w};
+}
+function handLabel(hero,b){
+ const all=[...hero,...b],cat=catOf(all),mx=Math.max(...b.map(c=>c%13));
+ const hr=[hero[0]%13,hero[1]%13];
+ if(cat>=5)return "Você tem mão muito forte";
+ if(cat===4)return "Você tem sequência";
+ if(cat===3)return hr[0]===hr[1]?"Você tem trinca (set)":"Você tem trinca";
+ if(cat===2)return "Você tem dois pares";
+ if(cat===1){
+  if(hr[0]===hr[1])return hr[0]>mx?"Você tem par maior que a mesa":"Você tem par menor que a mesa";
+  const m=hr.find(x=>b.some(c=>c%13===x));
+  if(m===undefined)return "Par só na mesa: você não melhorou";
+  return m>=mx?"Você tem par de topo":"Você tem par fraco";
+ }
+ return "Você tem só carta alta";
+}
+function alertsFor(hero,b,n,bet,eqv){
+ const A=[],all=[...hero,...b],st=suitsOf(b),hs=suitsOf(hero),cat=catOf(all);
+ A.push(handLabel(hero,b));
+ const oo=b.length<5?countOuts(hero,b):{s:0,w:0},so=oo.s;
+ if((so>=3||oo.w>=3)&&cat<4){const one=b.length===4;const ch2=one?so/46:1-((47-so)/47)*((46-so)/46);A.push("Outs fortes: "+so+(so?" (cerca de "+Math.round(ch2*100)+"%"+(one?" no river)":" até o river)"):"")+(oo.w?" + "+oo.w+" só de par":""))}
+ const ms=Math.max(...st),si=st.indexOf(ms);
+ if(ms>=5)A.push("Flush na mesa: só vale se você tiver naipe maior");
+ else if(ms===4)A.push(hs[si]>0?"4 do naipe na mesa e você tem uma: draw de flush":"4 do mesmo naipe na mesa: cuidado, alguém pode ter flush");
+ else if(ms===3)A.push(hs[si]>=2?"Você tem flush":hs[si]===1?"3 do naipe na mesa: você tem 1, flush difícil":"3 do mesmo naipe na mesa: flush possível");
+ else if(ms===2&&b.length===3)A.push(hs[si]===2?"Você tem draw de flush":"2 do mesmo naipe: draw de flush possível");
+ const w=winMax(b.map(c=>c%13));
+ if(w>=4)A.push("4 em sequência na mesa: sequência possível");
+ else if(w===3)A.push("Mesa conectada: sequência possível");
+ const rc={};b.forEach(c=>{rc[c%13]=(rc[c%13]||0)+1});const mxp=Math.max(...Object.values(rc));
+ if(mxp>=3)A.push("Trinca na mesa: full ou quadra possível");
+ else if(mxp===2)A.push("Mesa pareada: trinca ou full possível");
+ if(b.length>=4){
+  const f3=suitsOf(b.slice(0,3));if(Math.max(...f3)===2&&ms===3)A.push("A carta nova completou 3 do naipe");
+  const last=b[b.length-1]%13;if(b.slice(0,-1).some(c=>c%13===last))A.push("A carta nova pareou a mesa");
+ }
+ const hasA=hero.some(c=>c%13===12);
+ if(bet>0&&b.some(c=>c%13===12)&&!hasA)A.push("A na mesa e você sem A: quem apostou pode ter A");
+ if(bet>=1)A.push("Aposta de pote ou mais: mão forte ou blefe, exija mais");
+ if(n>=4)A.push("Muitos jogadores: alguém quase sempre tem algo");
+ if(b.length===5)A.push("River: sem mais cartas, só mão feita ganha");
+ return A.slice(0,5);
+}
+function dangerOf(hero,b){
+ const st=suitsOf(b),hs=suitsOf(hero),ms=Math.max(...st),si=st.indexOf(ms);
+ const catv=catOf([...hero,...b]);
+ if(catv>=5)return false;
+ if(ms>=4&&hs[si]===0)return true;
+ if(winMax(b.map(c=>c%13))>=4&&catv<4)return true;
+ return false;
+}
+function paintP(a,t,h,e,al){
  const el=$$("pres");el.style.background=getComputedStyle(document.documentElement).getPropertyValue("--"+a);
  el.style.color=a==="C"?"#222":"#fff";
- el.innerHTML='<div class="a" style="font-size:30px;font-weight:800;line-height:1.1">'+t+'</div><div class="h" style="font-size:15px;margin-top:4px">'+h+'</div>'+(e?'<div class="e" style="font-size:12px;opacity:.9;margin-top:6px">'+e+'</div>':'');
+ el.innerHTML='<div class="a" style="font-size:30px;font-weight:800;line-height:1.1">'+t+'</div><div class="h" style="font-size:15px;margin-top:4px">'+h+'</div>'+(e?'<div class="e" style="font-size:12px;opacity:.9;margin-top:6px">'+e+'</div>':'')+(al&&al.length?'<div style="font-size:12px;text-align:left;margin-top:8px;border-top:1px solid rgba(255,255,255,.4);padding-top:6px;line-height:1.5">'+al.map(x=>'• '+x).join('<br>')+'</div>':'');
 }
 function postDecide(){
  const n=S.opp,hero=S.h,b=S.b;
- const eq=Eng.sim(hero,b,n).eq;
+ let eq=Eng.sim(hero,b,n).eq;const dng=dangerOf(hero,b);if(dng&&S.bet>0)eq*=0.85;
  const Tv=[.65,.55,.47,.42,.38][n-1],Tm=[.50,.38,.31,.27,.24][n-1];
  const wet=wetB(b),bet=S.bet;
  const stage=b.length===3?"flop":b.length===4?"turn":"river";
@@ -242,7 +308,7 @@ function postDecide(){
   else{a="F";t="LARGUE";say="Largue"}
  }
  const req2=bet?(' · precisa de '+Math.round(bet/(1+2*bet)*100)+'%'):'';
- paintP(a,t,base,'equidade '+Math.round(eq*100)+'% (justo '+Math.round(100/(n+1))+'%)'+req2);
+ paintP(a,t,base,'equidade '+Math.round(eq*100)+'% (justo '+Math.round(100/(n+1))+'%)'+req2,alertsFor(hero,b,n,S.bet,eq));
  return {say,a};
 }
 function refreshPost(){
