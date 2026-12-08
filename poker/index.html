@@ -64,7 +64,7 @@ const POS=[["UTG","UTG"],["HJ","HJ"],["CO","Corte"],["BTN","Botão"],["SB","Meia
 const OPEN={UTG:1.7,HJ:1.55,CO:1.3,BTN:1.1,SB:1.25};
 const CALL={UTG:1.9,HJ:1.7,CO:1.5,BTN:1.5,SB:1.6,BB:1.4};
 const S={opp:5,pos:"BTN",raised:false,rank:null,hand:null};
-function scale(k){return 0.5+0.5*(k-1)/4}
+function scale(k){return 0.1+0.9*(k-1)/4}
 function decide(hand){
  const k=S.opp,e=EQ[k][hand],fair=100/(k+1),r=e/fair,s=scale(k);
  const th=b=>1+(b-1)*s;
@@ -76,7 +76,7 @@ function decide(hand){
   } else if(r>=th(OPEN[S.pos])){a="R";t="AUMENTE 3 BB";say="Aumente 3 big blinds"}
   else{a="F";t="LARGUE";say="Largue"}
  } else {
-  if(r>=th(2.4)){a="K";t="REAUMENTE 3×";say="Reaumente 3 vezes o aumento"}
+  if(r>=1+1.4*Math.max(s,0.45)){a="K";t="REAUMENTE 3×";say="Reaumente 3 vezes o aumento"}
   else if(r>=th(CALL[S.pos])){a="C";t="PAGUE";say="Pague"}
   else{a="F";t="LARGUE";say="Largue"}
  }
