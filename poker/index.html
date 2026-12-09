@@ -36,6 +36,18 @@ small{color:#666;display:block;margin-top:10px;line-height:1.35}
 </style></head><body>
 <div id="top"><div class="row g" id="opp"></div><div class="row g" id="tabs"></div><div class="row g" id="pos"></div><div class="row g" id="sit"></div></div>
 <div id="pre">
+<div id="calc" style="display:none;background:#14281d;border-radius:10px;padding:8px 10px;margin:0 0 8px;color:#e8f0ea">
+<button id="calcb" style="background:#25402f;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:14px;width:100%;text-align:left">🧮 Calcular M e zona</button>
+<div id="calcp" style="display:none;margin-top:8px">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px">
+<label>Seu stack<input id="c_st" type="number" inputmode="decimal" style="width:100%;box-sizing:border-box;padding:8px;border-radius:6px;border:0;font-size:16px"></label>
+<label>Jogadores na mesa<input id="c_pl" type="number" inputmode="numeric" value="9" style="width:100%;box-sizing:border-box;padding:8px;border-radius:6px;border:0;font-size:16px"></label>
+<label>Small blind<input id="c_sb" type="number" inputmode="decimal" style="width:100%;box-sizing:border-box;padding:8px;border-radius:6px;border:0;font-size:16px"></label>
+<label>Big blind<input id="c_bb" type="number" inputmode="decimal" style="width:100%;box-sizing:border-box;padding:8px;border-radius:6px;border:0;font-size:16px"></label>
+<label>Ante (por jogador)<input id="c_an" type="number" inputmode="decimal" value="0" style="width:100%;box-sizing:border-box;padding:8px;border-radius:6px;border:0;font-size:16px"></label>
+</div>
+<div id="c_out" style="margin-top:8px;font-size:15px;font-weight:600">Preencha stack e blinds.</div>
+</div></div>
 <div id="res"><div class="a">—</div><div class="h">Toque na carta maior da sua mão</div></div>
 <div class="rk" id="rk"></div>
 <div class="opt" id="opt"></div>
@@ -293,14 +305,28 @@ function mk(id,items,cur,fn){
   c.appendChild(b);
  }
 }
+
+function calcZone(){
+ const g=function(id){return parseFloat(document.getElementById(id).value)||0};
+ const st=g('c_st'),sb=g('c_sb'),bb=g('c_bb'),an=g('c_an'),pl=Math.max(2,Math.min(10,Math.round(g('c_pl'))||9));
+ const out=document.getElementById('c_out');
+ if(st<=0||bb<=0){out.textContent='Preencha stack e blinds.';return}
+ const cost=sb+bb+an*pl,m=st/cost,me=pl>=9?m:m*pl/10;
+ const z=me>=20?"g":me>=10?"y":me>=6?"o":me>=1?"r":"d";
+ const nm={g:"verde",y:"amarela",o:"laranja",r:"vermelha",d:"morta"}[z];
+ out.textContent='Rodada = '+Math.round(cost)+' · M = '+m.toFixed(1)+(pl<9?' · M efetivo = '+me.toFixed(1):'')+' → zona '+nm;
+ S.tz=z;refresh();
+}
 function drawCtl(){
  if(S.mode==="tour"){
   mk('pos',TP,S.tpos,v=>{S.tpos=v;refresh()});
   mk('sit',TS,S.tsit,v=>{S.tsit=v;refresh()});
   SUF.opp='';mk('opp',TZ,S.tz,v=>{S.tz=v;refresh()});
+  document.getElementById('calc').style.display="";
   document.getElementById('opp').style.display="";
  } else {
   SUF.opp=' adv';
+  document.getElementById('calc').style.display="none";
   document.getElementById('opp').style.display=S.tab==="post"||S.tab==="pre"||!S.tab?"":"none";
   mk('opp',[1,2,3,4,5].map(n=>[n,String(n)]),S.opp,v=>{S.opp=v;refresh();refreshPost()});
   mk('pos',POS,S.pos,v=>{S.pos=v;refresh()});
@@ -549,6 +575,8 @@ function drawPsu(){
 function drawPbet(){
  mk("pbet",[[0,"Ninguém"],[0.33,"Pequena"],[0.5,"Média"],[0.67,"Grande"],[1,"Pote+"]],S.bet,v=>{S.bet=v;refreshPost()});
 }
+document.getElementById('calcb').onclick=function(){const q=document.getElementById('calcp');q.style.display=q.style.display==="none"?"":"none"};
+["c_st","c_pl","c_sb","c_bb","c_an"].forEach(function(i){document.getElementById(i).oninput=calcZone});
 function switchTab(t){
  S.tab=t;
  if(t==="pre"||t==="tour"){S.pretab=t;S.mode=t==="tour"?"tour":"cash"}
@@ -560,6 +588,7 @@ function switchTab(t){
  mk("tabs",[["pre","Cash pré"],["tour","Torneio"],["post","Pós-flop"]],t,switchTab);
  if(pre){S.hand=S.hand;drawCtl();drawOpts();if(S.hand)showRes(S.hand)}
  if(t==="post")refreshPost();
+ document.getElementById("calc").style.display=t==="tour"?"":"none";
 }
 $$("pclr").onclick=()=>{S.h=[null,null];S.b=[];S.bet=0;S.prank=null;refreshPost()};
 switchTab("pre");
