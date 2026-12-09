@@ -61,7 +61,7 @@ const lbl=r=>r==="T"?"10":r;
 const POS=[["UTG","UTG"],["HJ","HJ"],["CO","Corte"],["BTN","Botão"],["SB","Meia"],["BB","Big"]];
 const OPEN={UTG:1.7,HJ:1.55,CO:1.3,BTN:1.1,SB:1.25};
 const CALL={UTG:1.9,HJ:1.7,CO:1.5,BTN:1.5,SB:1.6,BB:1.4};
-const S={opp:5,pos:"BTN",raised:false,rank:null,hand:null,mode:"cash",tpos:7,tsit:"open",pretab:"pre"};
+const S={opp:5,pos:"BTN",raised:false,rank:null,hand:null,mode:"cash",tpos:7,tsit:"open",tz:"g",pretab:"pre"};
 function scale(k){return 0.1+0.9*(k-1)/4}
 function domPen(h){
  if(h[0]===h[1])return 1;
@@ -72,6 +72,7 @@ function domPen(h){
 
 const TORD="AKQJT98765432";
 const TP=[[1,"UTG"],[2,"2ª"],[3,"3ª"],[4,"4ª"],[5,"5ª"],[6,"CO"],[7,"BTN"],["SB","SB"],["BB","BB"]];
+const TZ=[["g","M 20+ verde"],["y","M 10–20 amarela"],["o","M 6–10 laranja"],["r","M 1–5 vermelha"],["d","M<1 morta"]];
 const TS=[["open","Ninguém entrou"],["raise","1 aumento"],["limp","1 limper"],["rr","Aumento+reaumento"],["limps","3+ limpers"]];
 function hinfo(h){const hi=h[0],lo=h[1],pair=hi===lo,su=h[2]==="s";return {hi,lo,pair,su,ih:TORD.indexOf(hi),il:TORD.indexOf(lo)}}
 function M(r,c,f,sz){return {r:r,c:c,f:f,sz:sz||""}}
@@ -160,13 +161,78 @@ function tLimps(h){
  if(x.il-x.ih===1&&x.il<=TORD.indexOf("4"))return MC;
  return MF;
 }
+
+function chen(h){
+ const x=hinfo(h);const V={A:10,K:8,Q:7,J:6,T:5,"9":4.5,"8":4,"7":3.5,"6":3,"5":2.5,"4":2,"3":1.5,"2":1};
+ let sc=V[x.hi];
+ if(x.pair)return Math.max(5,sc*2);
+ if(x.su)sc+=2;
+ const gap=x.il-x.ih-1;
+ sc-=(gap===0?0:gap===1?1:gap===2?2:gap===3?4:5);
+ if(gap<=1&&x.ih>=TORD.indexOf("J")&&x.il>x.ih&&x.hi!=="A"&&x.hi!=="K"&&"QJT9876543".includes(x.hi)===false){}
+ if(gap<=1&&TORD.indexOf(x.hi)>=2&&x.hi!=="A")sc+=1;
+ return sc;
+}
+let TOPCACHE=null;
+function topPct(h){
+ if(!TOPCACHE){
+  const all=[];
+  for(let i=0;i<13;i++)for(let j=i;j<13;j++){
+   const a=TORD[i],b=TORD[j];
+   if(i===j)all.push([a+b,6]);
+   else{all.push([a+b+"s",4]);all.push([a+b+"o",12])}
+  }
+  const sc=all.map(z=>[z[0],z[1],chen(z[0])]);
+  TOPCACHE={};
+  for(const z of sc){let c=0;for(const y of sc)if(y[2]>=z[2])c+=y[1];TOPCACHE[z[0]]=c/1326*100}
+ }
+ return TOPCACHE[h];
+}
+function smallSpec(h){
+ const x=hinfo(h);
+ if(x.pair)return x.ih>=TORD.indexOf("6");
+ return x.su&&x.il-x.ih===1&&x.ih>=TORD.indexOf("T");
+}
+function zoneNote(z,sit){
+ if(z==="y")return "Zona amarela: aumente com um pouco mais de mãos; sem par pequeno nem sequência baixa fora de posição.";
+ if(z==="o")return "Zona laranja: jogue curto. Entre com all-in ou largue. Não pague para ver o flop.";
+ if(z==="r")return sit==="open"?"Zona vermelha, ninguém entrou: empurre all-in com quase tudo.":"Zona vermelha, alguém entrou: precisa de mão razoável.";
+ if(z==="d")return "Zona morta: empurre all-in antes do big blind chegar. As cartas quase não importam.";
+ return "";
+}
+function zdecide(h){
+ const z=S.tz,p=S.tpos,sit=S.tsit,t=topPct(h);
+ const late=(p===6||p===7||p==="SB");const early=(p===1||p===2||p===3);
+ const AI=function(){return {a:"R",t:"EMPURRE ALL-IN",say:"Empurre all in",tour:true,mixTxt:zoneNote(z,sit),sz:"all-in"}};
+ const FO=function(msg){return {a:"F",t:"LARGUE",say:"Largue",tour:true,mixTxt:msg||zoneNote(z,sit),sz:""}};
+ if(p==="BB"&&sit==="open")return {a:"X",t:"PASSE",say:"Passe",tour:true,mixTxt:"Você está na big blind: sem aumento, só passe.",sz:""};
+ if(z==="d")return AI();
+ if(z==="r"){
+  if(sit==="open"){const cut=late?95:(p===4||p===5)?75:55;return t<=cut?AI():FO("Zona vermelha: mão ruim demais para a posição.")}
+  const cut=sit==="raise"?15:sit==="rr"?4:sit==="limp"?35:25;
+  return t<=cut?AI():FO("Zona vermelha, alguém entrou: sem a vantagem de ser o primeiro, precisa de mão melhor.");
+ }
+ if(z==="o"){
+  if(sit==="open"){const cut=late?50:(p===4||p===5)?35:25;return t<=cut?AI():FO("Zona laranja: mão fraca para a posição, guarde as fichas.")}
+  const cut=sit==="raise"?6:sit==="rr"?2.5:sit==="limp"?15:12;
+  return t<=cut?AI():FO("Zona laranja: não pague para ver o flop, só empurre com mão forte.");
+ }
+ return null;
+}
 function tdecide(h){
  const p=S.tpos,sit=S.tsit;let m;
+ if(S.tz==="o"||S.tz==="r"||S.tz==="d")return zdecide(h);
  if(sit==="open")m=tOpen(h,p);
  else if(sit==="raise")m=tRaise(h);
  else if(sit==="limp")m=tLimp(h,p);
  else if(sit==="rr")m=tRR(h);
  else m=tLimps(h);
+ if(S.tz==="y"&&m!==null){
+  const t=topPct(h);
+  if(typeof p==="number"&&p<=5&&smallSpec(h))m=MF;
+  else if(sit==="open"&&m.f===100&&p!=="SB"){const cut=(p===6||p===7)?55:(p===4||p===5)?33:20;if(t<=cut)m=MR("3 BB")}
+  else if(sit==="raise"&&m.f===100&&t<=8)m=MC;
+ }
  if(m===null)return {a:"X",t:"PASSE",say:"Passe",tour:true,mixTxt:"Você está na big blind: sem aumento, só passe.",sz:""};
  let a,t,say;
  const best=Math.max(m.r,m.c,m.f);
@@ -179,7 +245,7 @@ function tdecide(h){
  if(m.r>0&&m.r<100)parts.push(m.r+"% "+((sit==="raise"||sit==="rr")?"reaumente":"aumente"));
  if(m.c>0&&m.c<100)parts.push(m.c+"% "+(sit==="open"?"entre (limp)":"pague"));
  if(m.f>0&&m.f<100)parts.push(m.f+"% largue");
- const mixTxt=parts.length?("Misture: "+parts.join(" · ")):"";
+ const mixTxt=(parts.length?("Misture: "+parts.join(" · ")):"")+(S.tz==="y"?((parts.length?" · ":"")+zoneNote("y")):"");
  return {a:a,t:t,say:say,tour:true,mixTxt:mixTxt,sz:(a==="R"||a==="K")?m.sz:""};
 }
 function decide(hand){
@@ -206,8 +272,8 @@ function showRes(hand){
  const el=document.getElementById('res');el.style.background=getComputedStyle(document.documentElement).getPropertyValue('--'+d.a);
  el.style.color=d.a==="C"?"#222":"#fff";
  const nm=hand.replace("T","10");
- if(d.tour){const pl=TP.find(z=>z[0]===S.tpos)[1],sl=TS.find(z=>z[0]===S.tsit)[1];
-  el.innerHTML='<div class="a">'+d.t+'</div><div class="h">'+nm+' · '+pl+' · '+sl+'</div><div class="e">'+(d.mixTxt||'')+'</div>';return d}
+ if(d.tour){const pl=TP.find(z=>z[0]===S.tpos)[1],sl=TS.find(z=>z[0]===S.tsit)[1],zl=TZ.find(z=>z[0]===S.tz)[1];
+  el.innerHTML='<div class="a">'+d.t+'</div><div class="h">'+nm+' · '+pl+' · '+sl+' · '+zl.split(' ')[0]+' '+zl.split(' ')[1]+'</div><div class="e">'+(d.mixTxt||'')+'</div>';return d}
  el.innerHTML='<div class="a">'+d.t+'</div><div class="h">'+nm+' · '+S.opp+' adv. · '+(S.raised?"aumentaram":"sem aumento")+'</div><div class="e">equidade '+d.e.toFixed(1)+'% (justo '+(100/(S.opp+1)).toFixed(1)+'%)'+(d.dom?' · dominada por AK/AQ: peso menor contra aumento':'')+'</div>';
  return d;
 }
@@ -231,8 +297,10 @@ function drawCtl(){
  if(S.mode==="tour"){
   mk('pos',TP,S.tpos,v=>{S.tpos=v;refresh()});
   mk('sit',TS,S.tsit,v=>{S.tsit=v;refresh()});
-  document.getElementById('opp').style.display="none";
+  SUF.opp='';mk('opp',TZ,S.tz,v=>{S.tz=v;refresh()});
+  document.getElementById('opp').style.display="";
  } else {
+  SUF.opp=' adv';
   document.getElementById('opp').style.display=S.tab==="post"||S.tab==="pre"||!S.tab?"":"none";
   mk('opp',[1,2,3,4,5].map(n=>[n,String(n)]),S.opp,v=>{S.opp=v;refresh();refreshPost()});
   mk('pos',POS,S.pos,v=>{S.pos=v;refresh()});
@@ -545,6 +613,10 @@ function parse(raw){
   const TN={um:1,dois:2,tres:3,"três":3,quatro:4,cinco:5,seis:6,sete:7};
   const mp=t.match(/ posi[cç][aã]o (um|dois|tr[eê]s|quatro|cinco|seis|sete|1|2|3|4|5|6|7) /);
   if(mp){const w=mp[1].replace("ê","e");S.tpos=TN[mp[1]]||TN[w]||parseInt(mp[1]);changed=true;t=t.replace(mp[0]," ")}
+  const zs=[[/ (zona )?(verde) /,"g"],[/ (zona )?(amarela) /,"y"],[/ (zona )?(laranja) /,"o"],[/ (zona )?(vermelha) /,"r"],[/ (zona )?(morta) /,"d"]];
+  for(const [re,v] of zs){const mz=t.match(re);if(mz){S.tz=v;changed=true;t=t.replace(mz[0]," ");break}}
+  const mm=t.match(/ m (vinte|quinze|dez|nove|oito|sete|seis|cinco|quatro|tr[eê]s|dois|um|[0-9]+) /);
+  if(mm){const MN={vinte:20,quinze:15,dez:10,nove:9,oito:8,sete:7,seis:6,cinco:5,quatro:4,"três":3,tres:3,dois:2,um:1};const mv=MN[mm[1]]||parseInt(mm[1]);S.tz=mv>=20?"g":mv>=10?"y":mv>=6?"o":mv>=1?"r":"d";changed=true;t=t.replace(mm[0]," ")}
   const sits=[[/ (ningu[eé]m aumentou|ningu[eé]m entrou|n[aã]o aumentaram|sem aumento|livre) /,"open"],[/ (tr[eê]s limpers|muitos limpers|tr[eê]s que pagaram) /,"limps"],[/ (reaumentaram|reaumentou|tr[eê]s bet|nove vezes) /,"rr"],[/ (limper|limpou|limparam) /,"limp"],[/ (aumentaram|aumentou|raise) /,"raise"]];
   for(const [re,v] of sits){const m2=t.match(re);if(m2){S.tsit=v;changed=true;t=t.replace(m2[0]," ");break}}
  }
