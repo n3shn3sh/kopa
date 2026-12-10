@@ -375,7 +375,7 @@ function newHand(){
  G.hp=G.pos[0];
  const deck=shuffle([...Array(52).keys()]);
  G.hero=[deck[0],deck[1]];G.oppCards=[deck[2],deck[3]];G.fullBoard=deck.slice(4,9);
- G.board=[];G.folded=[0,0,0,0,0,0];G.contrib=[0,0,0,0,0,0];G.acts=["","","","","",""];G.over=false;
+ G.board=[];G.folded=[0,0,0,0,0,0];G.contrib=[0,0,0,0,0,0];G.acts=["","","","","",""];G.over=false;G.hb=false;
  G.contrib[seatOfPos("SB")]=0.5;G.contrib[seatOfPos("BB")]=1;
  G.stage="pre";G.showOpp=false;G._oe=null;G.opp=null;G.facing=0;G.raiser=null;
  // ações antes do herói
@@ -424,7 +424,7 @@ function setBtns(list){
 }
 function disableBtns(){[...$("btns").children].forEach(b=>b.disabled=true)}
 function draw(){
- const T=$("tbl");[...T.querySelectorAll(".seat")].forEach(e=>e.remove());
+ const T=$("tbl");[...T.querySelectorAll(".seat,.bub")].forEach(e=>e.remove());
  for(let s=0;s<6;s++){
   const d=document.createElement("div");d.className="seat"+(s===0?" hero":"")+(G.folded[s]?" out":"");
   d.style.left=POSXY[s][0]+"%";d.style.top=POSXY[s][1]+"%";
@@ -434,7 +434,7 @@ function draw(){
  }
  for(let s2=0;s2<6;s2++){
   const m=(G.acts[s2]||"").match(/^(Apostou|Aumentou|Reaumentou)\s*(.*)$/);
-  if(!m||G.folded[s2]&&s2!==0)continue;
+  if(!m||G.hb||G.folded[s2]&&s2!==0)continue;
   const bx=POSXY[s2][0]+(50-POSXY[s2][0])*0.5,by=POSXY[s2][1]+(42-POSXY[s2][1])*0.5;
   const e=document.createElement("div");e.className="bub"+(m[1]==="Apostou"?"":" r");
   e.style.left=bx+"%";e.style.top=by+"%";
@@ -512,12 +512,12 @@ function preAct(a){
   const cn=corr==="R"?"Aumentar 3 BB":corr==="K"?"Reaumentar (~9 BB)":corr==="C"?"Pagar":corr==="X"?"Passar":"Correr";
   const ex=explainPre(act,corr);
   logErr({ph:"pre",pos:G.hp,key:G.key,hero:G.hero.slice(),raised,limp:G.limper!==null,k:G.k,mine:act,corr:corr,expl:ex});
-  showFb(false,"Errou. O certo era: "+cn,ex,"Próxima mão",newHand);
+  G.hb=true;draw();showFb(false,"Errou. O certo era: "+cn,ex,"Próxima mão",newHand);
   return;
  }
  const reason=(eff==="F")?"Correr é a jogada certa: "+explainShort():(eff==="X"?"Mão fraca demais para aumentar: ":"Mão forte para "+(eff==="C"?"pagar":"aumentar")+": ")+explainShort();
  if(eff==="F"){
-  G.acts[0]="Largou";draw();
+  G.acts[0]="Largou";G.hb=true;draw();
   showFb(true,"Certo! Correr.",reason,"Próxima mão",newHand);
   return;
  }
@@ -562,7 +562,7 @@ function startRiver(){G.stage="river";G.board=G.fullBoard.slice(0,5);nextStreet(
 function oppEq(){if(G._oe==null||G._oeStage!==G.stage){G._oe=Eng.sim(G.oppCards,G.board,1).eq;G._oeStage=G.stage}return G._oe}
 function sizeFor(e){const r=Math.random();return e>.7?(r<.5?1:.67):e>.45?(r<.4?.5:r<.75?.67:.33):(r<.6?.33:.5)}
 function nextStreet(){
- G.phase="post";G.facing=0;G.acts[0]="";G.acts[G.opp]="";
+ G.phase="post";G.hb=false;G.facing=0;G.acts[0]="";G.acts[G.opp]="";
  G.contrib=G.contrib; draw();
  $("msg").textContent=stageName()+" · "+(G.heroFirst?"você fala primeiro":"o adversário fala antes de você");
  if(!G.heroFirst){oppMoves()}else askNoBet();
@@ -626,7 +626,7 @@ function postAct(a){
  let ok=act===r.a;
  const cname={F:"Largar",C:"Pagar",K:"Aumentar",X:"Passar",R:"Apostar"}[r.a];
  score(ok,G.stage,G.hp);
- if(!ok){const ex=postExplain(act,r);logErr({ph:G.stage,pos:G.hp,hero:G.hero.slice(),board:G.board.slice(),facing:G.facing,pot:G.pot,mine:act,corr:r.a,expl:ex});showFb(false,"Errou. O certo era: "+cname,ex,"Próxima mão",newHand);return}
+ if(!ok){const ex=postExplain(act,r);logErr({ph:G.stage,pos:G.hp,hero:G.hero.slice(),board:G.board.slice(),facing:G.facing,pot:G.pot,mine:act,corr:r.a,expl:ex});G.hb=true;draw();showFb(false,"Errou. O certo era: "+cname,ex,"Próxima mão",newHand);return}
  const eq=Math.round(r.eq*100);
  const reason="Equidade "+eq+"%."+(G.facing>0?" Precisava de "+Math.round(r.req*100)+"%.":"");
  resolve(act,r,reason);
@@ -635,7 +635,7 @@ function resolve(act,r,reason){
  const e=oppEq();
  if(G.facing>0){
   const bet=G.oppBet;
-  if(act==="F"){G.acts[0]="Largou";draw();showFb(true,"Certo! Largar.",reason,"Próxima mão",newHand);return}
+  if(act==="F"){G.acts[0]="Largou";G.hb=true;draw();showFb(true,"Certo! Largar.",reason,"Próxima mão",newHand);return}
   if(act==="C"){G.contrib[0]+=bet;G.acts[0]="Pagou";endStreet("Certo! Pagar.",reason);return}
   if(act==="K"){
    const raise=bet*2.5;
@@ -669,7 +669,7 @@ function resolve(act,r,reason){
  }
 }
 function endStreet(title,reason){
- draw();
+ G.hb=true;draw();
  if(G.stage==="river"){
   const h=Eng.ev([...G.hero,...G.board]),o=Eng.ev([...G.oppCards,...G.board]);
   G.showOpp=true;draw();
@@ -680,6 +680,6 @@ function endStreet(title,reason){
  const next=G.stage==="flop"?startTurn:startRiver;
  showFb(true,title,reason,G.stage==="flop"?"Ver o turn":"Ver o river",next);
 }
-function finish(ok,title,body){showFb(true,title,body,"Próxima mão",()=>{G.showOpp=false;newHand()})}
+function finish(ok,title,body){G.hb=true;draw();showFb(true,title,body,"Próxima mão",()=>{G.showOpp=false;newHand()})}
 saveSt();updNrev();newHand();
 </script></body></html>
