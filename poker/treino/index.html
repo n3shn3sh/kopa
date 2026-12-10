@@ -401,7 +401,7 @@ function drawRev(){
  const V=$("revView");
  if(!ERR.length){V.innerHTML='<div class="card" style="text-align:center;color:#9db3a3">Nenhum erro para revisar. Continue treinando.</div>';return}
  let h='<div style="font-size:12px;color:#9db3a3;margin:4px 0">'+ERR.length+' erro'+(ERR.length>1?"s":"")+' guardado'+(ERR.length>1?"s":"")+'. Acerte uma situação 2 vezes seguidas e ela sai da lista.</div><button id="rvgo" style="width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700;margin-bottom:6px">Treinar os erros</button>';
- h+=ERR.slice().reverse().map((e,i)=>{const idx=ERR.length-1-i;return '<div class="er"><div style="display:flex;gap:3px;align-items:center;margin-bottom:6px">'+miniCards(e.hero,"sm")+(e.board&&e.board.length?'<span style="width:8px"></span>'+miniCards(e.board,"sm"):"")+'</div><b>'+sitText(e)+'</b><br>Você: '+anm(e,e.mine)+' · Certo: '+anm(e,e.corr)+(e.alt?' ou '+anm(e,e.alt)+' (blefe)':'')+'<div style="margin-top:6px;color:#cfe0d4">'+e.expl+'</div><button data-i="'+idx+'">Apagar</button></div>'}).join("");
+ h+=ERR.slice().reverse().map((e,i)=>{const idx=ERR.length-1-i;return '<div class="er"><div style="display:flex;gap:3px;align-items:center;margin-bottom:6px">'+miniCards(e.hero,"sm")+(e.board&&e.board.length?'<span style="width:8px"></span>'+miniCards(e.board,"sm"):"")+'</div><b>'+sitText(e)+'</b><br>Você: '+anm(e,e.mine)+' · Certo: '+anm(e,e.corr)+(e.alt?' ou '+anm(e,e.alt)+(e.altNB?'':' (blefe)'):'')+'<div style="margin-top:6px;color:#cfe0d4">'+e.expl+'</div><button data-i="'+idx+'">Apagar</button></div>'}).join("");
  V.innerHTML=h;
  $("rvgo").onclick=startRev;
  V.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{ERR.splice(+b.dataset.i,1);store("treinoRCErr",ERR);updNrev();drawRev()});
@@ -419,7 +419,7 @@ function startRev(){
   let note="";
   if(ok&&e.rev>=2){ERR.splice(i,1);note="<br><b>Dominada: saiu da lista.</b>"}else if(ok)note="<br>Mais uma vez certa e ela sai da lista.";
   store("treinoRCErr",ERR);updNrev();
-  $("rvf").innerHTML='<div class="card" style="border-color:'+(ok?"#4cd98a":"#e05757")+'"><h4>'+(ok?"Certo!":"Errou. O certo era: "+anm(e,e.corr)+(e.alt?" ou "+anm(e,e.alt)+" (blefe)":""))+'</h4>'+e.expl+note+'<button id="rvn" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700">'+(ERR.length?"Próximo":"Voltar à lista")+'</button></div>';
+  $("rvf").innerHTML='<div class="card" style="border-color:'+(ok?"#4cd98a":"#e05757")+'"><h4>'+(ok?"Certo!":"Errou. O certo era: "+anm(e,e.corr)+(e.alt?" ou "+anm(e,e.alt)+(e.altNB?"":" (blefe)"):""))+'</h4>'+e.expl+note+'<button id="rvn" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700">'+(ERR.length?"Próximo":"Voltar à lista")+'</button></div>';
   $("rvn").onclick=ERR.length?startRev:drawRev;
  });
 }
@@ -617,15 +617,21 @@ function preAct(a){
  const mx=mixInfo();
  if(mx)corr="R";
  let rx=null;
- if(raised&&/^(JJ|TT|99|88|77|66)$/.test(G.key)){
+ let jj=null;
+ if(raised&&G.key==="JJ"){
   const po=["SB","BB","UTG","HJ","CO","BTN"],inPos=po.indexOf(G.hp)>po.indexOf(G.pos[G.raiser]);
-  const hi=/^(JJ|TT|99)$/.test(G.key);
+  corr="K";
+  jj={inPos,html:'<div class="mix">JJ é o par mais forte depois de AA, KK e QQ. Contra um aumento, <b>pagar</b> e <b>reaumentar (~9 BB)</b> estão certos; correr não. '+(inPos?"Com posição sobre quem aumentou, pagar funciona bem.":"Fora de posição, reaumentar costuma ser melhor: você não deixa o pote ir barato para o flop, e em mais da metade dos flops sai A, K ou Q.")+'</div>'};
+ }
+ if(raised&&/^(TT|99|88|77|66)$/.test(G.key)){
+  const po=["SB","BB","UTG","HJ","CO","BTN"],inPos=po.indexOf(G.hp)>po.indexOf(G.pos[G.raiser]);
+  const hi=/^(TT|99)$/.test(G.key);
   if(hi||inPos){
    corr="C";
    rx={html:'<div class="mix">Livro (Harrington): par médio contra um aumento é mão de <b>pagar</b>'+(inPos?", ainda mais com posição sobre quem aumentou":"")+". Você tem boas chances de fazer trinca (implied odds). Reaumentar só vale se você ou ele estiver com pouca ficha (short stack).</div>"};
   }
  }
- let ok=act===corr||(mx&&act==="C");
+ let ok=act===corr||(mx&&act==="C")||(jj&&act==="C");
  // SB sem aumento: limp aceito como mistura
  if(!ok&&!raised&&G.hp==="SB"&&corr==="R"&&act==="C")ok=true;
  const bl=bluffPre(corr),isBluff=!ok&&!!bl&&act===bl.alt;
@@ -639,13 +645,15 @@ function preAct(a){
   let ex=explainPre(act,corr);
   if(mx)ex="Par médio é mão para jogar, não para correr. "+mx.html;
   if(rx)ex="Contra um aumento, esse par é para pagar. "+rx.html;
-  logErr({ph:"pre",pos:G.hp,key:G.key,hero:G.hero.slice(),raised,limp:G.limper!==null,k:G.k,mine:act,corr:corr,alt:bl?bl.alt:null,expl:ex+G.note});
-  G.hb=true;draw();showFb(false,"Errou. O certo era: "+cn+(bl?" ou "+(bl.alt==="K"?"Reaumentar":"Aumentar")+" (blefe)":""),ex,"Próxima mão",newHand);
+  if(jj)ex="JJ é forte demais para correr contra um aumento. "+jj.html;
+  logErr({ph:"pre",pos:G.hp,key:G.key,hero:G.hero.slice(),raised,limp:G.limper!==null,k:G.k,mine:act,corr:corr,alt:bl?bl.alt:jj?"C":null,altNB:!!jj,expl:ex+G.note});
+  G.hb=true;draw();showFb(false,"Errou. O certo era: "+cn+(jj?" ou Pagar":"")+(bl?" ou "+(bl.alt==="K"?"Reaumentar":"Aumentar")+" (blefe)":""),ex,"Próxima mão",newHand);
   return;
  }
  let reason=(eff==="F")?"Correr é a jogada certa: "+explainShort():(eff==="X"?"Mão fraca demais para aumentar: ":"Mão forte para "+(eff==="C"?"pagar":"aumentar")+": ")+explainShort();
  if(mx)reason="Par médio: boa mão para jogar. "+mx.html;
  if(rx)reason="Pagar é a jogada certa com este par. "+rx.html;
+ if(jj)reason=(act==="K"?"Reaumentar com JJ é a jogada mais forte aqui. ":"Pagar com JJ também está certo. ")+jj.html;
  const btitle="Certo! Blefe: "+(eff==="K"?"reaumentar (~9 BB).":"aumentar 3 BB.");
  if(isBluff){
   reason="Você "+(eff==="K"?"reaumenta":"aumenta")+" sem mão forte, contando que "+(eff==="K"?"ele largue":"eles larguem")+".";
