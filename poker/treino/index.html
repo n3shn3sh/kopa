@@ -52,7 +52,7 @@ body{margin:0;background:#0d1712;color:#eaf2ec;font-family:system-ui,sans-serif;
 .kp b{display:block;font-size:20px;color:#fff}.kp span{font-size:11px;color:#9db3a3}
 .br{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:12px}
 .br .l{width:64px;color:#b8cfc0}.br .t{flex:1;background:#0f1b14;border-radius:5px;height:16px;overflow:hidden}
-.br .t i{display:block;height:100%;background:#2e8b57}.br .v{width:70px;text-align:right;color:#9db3a3}
+.br .t i{display:block;height:100%;background:#2e8b57}.br .v{width:92px;white-space:nowrap;text-align:right;color:#9db3a3}
 .dy{display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:6px}
 .dy div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
 .dy i{display:block;width:100%;background:#2e8b57;border-radius:3px 3px 0 0;min-height:2px}
@@ -243,6 +243,26 @@ const ANM={F:"Correr/Largar",C:"Pagar",R:"Aumentar/Apostar",K:"Aumentar",X:"Pass
 function anm(e,a){return ({F:e.ph==="pre"?"Correr":"Largar",C:"Pagar",R:e.ph==="pre"?"Aumentar":"Apostar",K:"Aumentar",X:"Passar"})[a]}
 function bars(list){return list.map(x=>'<div class="br"><div class="l">'+x[0]+'</div><div class="t"><i style="width:'+x[1]+'%"></i></div><div class="v">'+(x[2]?x[1]+'% ('+x[3]+')':'—')+'</div></div>').join("")}
 function pct(a,b){return b?Math.round(100*a/b):0}
+function lineChart(pts,xmax,labels,ticks,noDots){
+ const W=340,H=150,L=30,B=22,T=8,Rr=8,pw=W-L-Rr,ph=H-B-T;
+ const X=v=>L+(xmax?v/xmax*pw:pw/2),Y=v=>T+(100-v)/100*ph;
+ let g="";[0,25,50,75,100].forEach(v=>{g+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#24402f" stroke-width="1"/><text x="'+(L-4)+'" y="'+(Y(v)+3)+'" text-anchor="end" font-size="9" fill="#7f9887">'+v+'</text>'});
+ ticks.forEach((i,k)=>{g+='<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="'+(k===ticks.length-1?'end':k===0?'start':'middle')+'" font-size="9" fill="#7f9887">'+(labels[i]||"")+'</text>'});
+ const ok=pts.filter(p=>p);
+ let line=ok.length>1?'<polyline fill="none" stroke="#4cd98a" stroke-width="2" points="'+ok.map(p=>X(p.x)+","+Y(p.y)).join(" ")+'"/>':"";
+ let dots=noDots?"":ok.map(p=>'<circle cx="'+X(p.x)+'" cy="'+Y(p.y)+'" r="3.5" fill="#4cd98a"/>'+(p.n?'<text x="'+X(p.x)+'" y="'+(Y(p.y)-7)+'" text-anchor="middle" font-size="9" fill="#cfe0d4">'+p.n+'</text>':"")).join("");
+ const last=ok[ok.length-1];
+ if(noDots&&last)dots='<circle cx="'+X(last.x)+'" cy="'+Y(last.y)+'" r="4" fill="#4cd98a"/><text x="'+(X(last.x)-4)+'" y="'+(Y(last.y)-8)+'" text-anchor="end" font-size="11" font-weight="700" fill="#fff">'+last.y+'%</text>';
+ return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block">'+g+line+dots+'</svg>';
+}
+function multiLine(series,maxn){
+ const W=340,H=150,L=30,B=18,T=8,Rr=8,pw=W-L-Rr,ph=H-B-T;
+ const X=v=>L+(maxn>1?v/(maxn-1)*pw:0),Y=v=>T+(100-v)/100*ph;
+ let g="";[0,25,50,75,100].forEach(v=>{g+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#24402f" stroke-width="1"/><text x="'+(L-4)+'" y="'+(Y(v)+3)+'" text-anchor="end" font-size="9" fill="#7f9887">'+v+'</text>'});
+ g+='<text x="'+(W/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="9" fill="#7f9887">decisões da fase (mais antigas → mais recentes)</text>';
+ const ln=series.map(z=>z.v.length>1?'<polyline fill="none" stroke="'+z.c+'" stroke-width="2" points="'+z.v.map((y,i)=>X(i)+","+Y(y)).join(" ")+'"/>':"").join("");
+ return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block">'+g+ln+'</svg>';
+}
 function drawStats(){
  const V=$("statsView");
  const n=LOG.length,ok=LOG.reduce((a,x)=>a+x.ok,0);
@@ -251,10 +271,15 @@ function drawStats(){
  let h='<div class="card"><div class="kp"><div><b>'+(n?pct(ok,n)+"%":"—")+'</b><span>acerto geral</span></div><div><b>'+n+'</b><span>decisões</span></div><div><b>'+(tl.length?pct(tok,tl.length)+"%":"—")+'</b><span>hoje ('+tl.length+')</span></div><div><b>'+best+'</b><span>melhor sequência</span></div></div></div>';
  const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(dkey(d.getTime()))}
  const dd=days.map(k=>{const l=LOG.filter(x=>dkey(x.t)===k);return {k:k,n:l.length,p:pct(l.reduce((a,x)=>a+x.ok,0),l.length)}});
- h+='<div class="card"><h4>% de acerto por dia (14 dias)</h4><div class="dy">'+dd.map(x=>'<div><i style="height:'+(x.n?Math.max(x.p,3):0)+'%"></i><span>'+x.k.slice(8)+'/'+x.k.slice(5,7)+'</span></div>').join("")+'</div><div style="font-size:11px;color:#7f9887;margin-top:4px">Dia sem barra: sem treino.</div></div>';
- const bl=[];for(let i=0;i<LOG.length;i+=20){const c=LOG.slice(i,i+20);if(c.length>=10)bl.push(pct(c.reduce((a,x)=>a+x.ok,0),c.length))}
- const last=bl.slice(-12);
- h+='<div class="card"><h4>Evolução (blocos de 20 decisões)</h4>'+(last.length?'<div class="dy">'+last.map(p=>'<div><i style="height:'+Math.max(p,3)+'%"></i><span>'+p+'%</span></div>').join("")+'</div>':'<div style="font-size:12px;color:#7f9887">Jogue pelo menos 10 decisões.</div>')+'</div>';
+ const pts=dd.map((x,i)=>x.n?{x:i,y:x.p,n:x.n}:null);
+ h+='<div class="card"><h4>% de acerto por dia (14 dias)</h4>'+lineChart(pts,13,dd.map(x=>x.k.slice(8)+"/"+x.k.slice(5,7)),[0,6,13])+'<div style="font-size:11px;color:#7f9887">Cada ponto é um dia com treino. Número = decisões do dia.</div></div>';
+ const roll=[];for(let i=0;i<LOG.length;i++){if(i<9)continue;const c=LOG.slice(Math.max(0,i-19),i+1);roll.push({x:i+1,y:pct(c.reduce((a,x)=>a+x.ok,0),c.length)})}
+ const R=roll.slice(-120);
+ h+='<div class="card"><h4>Evolução: média das últimas 20 decisões</h4>'+(R.length>1?lineChart(R.map((q,i)=>({x:i,y:q.y})),R.length-1,R.map(q=>"#"+q.x),[0,Math.floor((R.length-1)/2),R.length-1],true):'<div style="font-size:12px;color:#7f9887">Jogue pelo menos 10 decisões.</div>')+'</div>';
+ const PH=[["pre","#4cd98a"],["flop","#ffd166"],["turn","#6ec1ff"],["river","#ff7a7a"]];
+ const series=PH.map(([k,c])=>{const l=LOG.filter(x=>x.ph===k);const o=[];for(let i=4;i<l.length;i++){const w=l.slice(Math.max(0,i-9),i+1);o.push(pct(w.reduce((a,x)=>a+x.ok,0),w.length))}return {k:k,c:c,v:o.slice(-60)}});
+ const maxn=Math.max(2,...series.map(z=>z.v.length));
+ h+='<div class="card"><h4>Evolução por fase (média móvel de 10)</h4>'+(series.some(z=>z.v.length>1)?multiLine(series,maxn)+'<div style="font-size:11px;margin-top:4px">'+series.map(z=>'<span style="color:'+z.c+'">● '+PHN[z.k]+'</span>').join(" &nbsp; ")+'</div>':'<div style="font-size:12px;color:#7f9887">Poucas decisões por fase ainda.</div>')+'</div>';
  const ph=["pre","flop","turn","river"].map(p=>{const l=LOG.filter(x=>x.ph===p),o=l.reduce((a,x)=>a+x.ok,0);return [PHN[p],pct(o,l.length),l.length,o+"/"+l.length]});
  h+='<div class="card"><h4>Por fase</h4>'+bars(ph)+'</div>';
  const pp=["UTG","HJ","CO","BTN","SB","BB"].map(p=>{const l=LOG.filter(x=>x.pos===p),o=l.reduce((a,x)=>a+x.ok,0);return [POSNM[p],pct(o,l.length),l.length,o+"/"+l.length]});
