@@ -62,7 +62,7 @@ body{margin:0;background:#0d1712;color:#eaf2ec;font-family:system-ui,sans-serif;
 small{display:block;color:#7f9887;font-size:11px;margin-top:10px;line-height:1.4}
 #rst{background:none;border:1px solid #2c4a38;color:#9db3a3;border-radius:8px;padding:3px 8px;font-size:11px}
 </style></head><body><div id="app">
-<div id="tabs"><button id="t0" class="on">Treinar</button><button id="t1">Estatísticas</button><button id="t2">Revisar <span id="nrev"></span></button></div>
+<div id="tabs"><button id="t0" class="on">Treinar</button><button id="t1">Estatísticas</button><button id="t2">Revisar <span id="nrev"></span></button><button id="t3">Ler aposta</button></div>
 <div id="top"><div>Acertos <b id="sa">0</b> · Erros <b id="se">0</b> · Sequência <b id="ss">0</b></div><button id="rst">zerar placar</button></div>
 <div id="gameView">
 <div id="tbl"><div id="felt"></div><div id="center"><div id="pot"></div><div id="board"></div></div></div>
@@ -73,6 +73,7 @@ small{display:block;color:#7f9887;font-size:11px;margin-top:10px;line-height:1.4
 </div>
 <div id="statsView" style="display:none"></div>
 <div id="revView" style="display:none"></div>
+<div id="lerView" style="display:none"></div>
 <small>Mesa de 6 jogadores, 100 big blinds (Rush & Cash). Meia = small blind (0,5), cheia = big blind (1). Aumento padrão: 3 big blinds. Depois do flop o treino é contra um único adversário. As respostas certas vêm das regras do app (Harrington e Kill Phil). Elas são uma boa base, mas não garantem lucro.</small>
 </div>
 <script>
@@ -233,11 +234,56 @@ function logDec(ok,ph,pos){LOG.push({t:Date.now(),ok:ok?1:0,ph:ph,pos:pos});if(L
 function logErr(e){e.t=Date.now();e.rev=0;ERR.push(e);if(ERR.length>300)ERR=ERR.slice(-300);store("treinoRCErr",ERR);updNrev()}
 function updNrev(){$("nrev").textContent=ERR.length?"("+ERR.length+")":""}
 function showTab(i){
- ["gameView","statsView","revView"].forEach((id,j)=>{$(id).style.display=j===i?"":"none"});
- [0,1,2].forEach(j=>$("t"+j).className=j===i?"on":"");
- if(i===1)drawStats();if(i===2)drawRev();
+ ["gameView","statsView","revView","lerView"].forEach((id,j)=>{$(id).style.display=j===i?"":"none"});
+ [0,1,2,3].forEach(j=>$("t"+j).className=j===i?"on":"");
+ if(i===1)drawStats();if(i===2)drawRev();if(i===3)lerNew();
 }
-["t0","t1","t2"].forEach((id,i)=>$(id).onclick=()=>showTab(i));
+["t0","t1","t2","t3"].forEach((id,i)=>$(id).onclick=()=>showTab(i));
+/* ===== Ler aposta ===== */
+let LER=load("treinoLer",{a:0,e:0,h:{}}),LQ=null;
+const LSZ={0:"passou (check)",.33:"apostou pouco (1/3 do pote)",.67:"apostou médio (2/3 do pote)",1:"apostou muito (pote)"};
+function lerRule(eq,sz){
+ if(sz===0)return eq>=.65?"R":"X";
+ if(sz===.33)return eq>=.80?"K":eq>=.50?"C":"F";
+ if(sz===.67)return eq>=.85?"K":eq>=.60?"C":"F";
+ return eq>=.92?"K":eq>=.70?"C":"F";
+}
+function lerNew(){
+ const d=shuffle([...Array(52).keys()]);
+ const hero=[d[0],d[1]],nb=Math.random()<.5?3:4,board=d.slice(2,2+nb);
+ const sz=[0,.33,.67,1][(Math.random()*4)|0];
+ const eq=Eng.sim(hero,board,1).eq;
+ LQ={hero,board,sz,eq,a:lerRule(eq,sz),done:false};lerDraw();
+}
+function lerDraw(){
+ const v=$("lerView");v.innerHTML="";
+ const t=document.createElement("div");t.className="card";
+ t.innerHTML='<h4>Acertos <b>'+LER.a+'</b> · Erros <b>'+LER.e+'</b></h4>Ele <b>'+LSZ[LQ.sz]+'</b>. Qual sua reação?';
+ v.appendChild(t);
+ const row=(arr)=>{const r=document.createElement("div");r.style.cssText="display:flex;gap:6px;justify-content:center;margin:8px 0";arr.forEach(c=>r.appendChild(cardEl(c)));return r};
+ v.appendChild(row(LQ.board));v.appendChild(row(LQ.hero));
+ const b=document.createElement("div");b.id="lbt";b.style.cssText="display:flex;gap:8px;margin-top:6px";
+ const opts=LQ.sz===0?[["X","Passar","#3a4a40"],["R","Apostar","#2e8b57"]]:[["F","Largar","#a33"],["C","Pagar","#2a6fb0"],["K","Aumentar","#2e8b57"]];
+ opts.forEach(o=>{const x=document.createElement("button");x.textContent=o[1];x.style.cssText="flex:1;padding:16px 4px;border:0;border-radius:12px;font-size:17px;font-weight:700;color:#fff;background:"+o[2];x.onclick=()=>lerAnswer(o[0]);b.appendChild(x)});
+ v.appendChild(b);const f=document.createElement("div");f.id="lfb";v.appendChild(f);
+}
+function lerWhy(){
+ const eq=Math.round(LQ.eq*100),lab=handLabel(LQ.hero,LQ.board),sz=LQ.sz;
+ const nm={X:"Passar",R:"Apostar",F:"Largar",C:"Pagar",K:"Aumentar"}[LQ.a];
+ let t=lab.replace(/\.$/,"")+". Equidade: <b>"+eq+"%</b>. Certo: <b>"+nm+"</b>.<br>";
+ if(sz===0)t+="Ele passou: está fraco. Aposte se você tem 65% ou mais; abaixo disso, passe.";
+ else if(sz===.33)t+="Aposta pequena pode ser teste ou mão fraca. Pague com 50%+ e aumente só com 80%+.";
+ else if(sz===.67)t+="Aposta média mostra mão de verdade. Pague com 60%+ e aumente só com 85%+.";
+ else t+="Aposta de pote costuma ser mão muito forte. Pague só com 70%+ e aumente só com 92%+.";
+ return t;
+}
+function lerAnswer(a){
+ if(LQ.done)return;LQ.done=true;
+ const ok=a===LQ.a;if(ok)LER.a++;else LER.e++;store("treinoLer",LER);
+ const f=$("lfb");f.className="card";f.style.borderColor=ok?"#2e8b57":"#e05757";
+ f.innerHTML=(ok?"<b>Certo!</b> ":"<b>Errou.</b> ")+lerWhy()+'<button id="lnx" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700">Próxima</button>';
+ $("lnx").onclick=lerNew;$("lbt").querySelectorAll("button").forEach(x=>x.disabled=true);
+}
 const PHN={pre:"Pré-flop",flop:"Flop",turn:"Turn",river:"River"};
 const ANM={F:"Correr/Largar",C:"Pagar",R:"Aumentar/Apostar",K:"Aumentar",X:"Passar"};
 function anm(e,a){return ({F:e.ph==="pre"?"Correr":"Largar",C:"Pagar",R:e.ph==="pre"?"Aumentar":"Apostar",K:"Aumentar",X:"Passar"})[a]}
