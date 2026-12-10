@@ -513,6 +513,15 @@ function preAct(a){
  let act=a;if(!raised&&a==="K")act="R";
  const mx=mixInfo();
  if(mx)corr="R";
+ let rx=null;
+ if(raised&&/^(JJ|TT|99|88|77|66)$/.test(G.key)){
+  const po=["SB","BB","UTG","HJ","CO","BTN"],inPos=po.indexOf(G.hp)>po.indexOf(G.pos[G.raiser]);
+  const hi=/^(JJ|TT|99)$/.test(G.key);
+  if(hi||inPos){
+   corr="C";
+   rx={html:'<div class="mix">Livro (Harrington): par médio contra um aumento é mão de <b>pagar</b>'+(inPos?", ainda mais com posição sobre quem aumentou":"")+". Você tem boas chances de fazer trinca (implied odds). Reaumentar só vale se você ou ele estiver com pouca ficha (short stack).</div>"};
+  }
+ }
  let ok=act===corr||(mx&&act==="C");
  // SB sem aumento: limp aceito como mistura
  if(!ok&&!raised&&G.hp==="SB"&&corr==="R"&&act==="C")ok=true;
@@ -523,12 +532,14 @@ function preAct(a){
   const cn=corr==="R"?"Aumentar 3 BB":corr==="K"?"Reaumentar (~9 BB)":corr==="C"?"Pagar":corr==="X"?"Passar":"Correr";
   let ex=explainPre(act,corr);
   if(mx)ex="Par médio é mão para jogar, não para correr. "+mx.html;
+  if(rx)ex="Contra um aumento, esse par é para pagar. "+rx.html;
   logErr({ph:"pre",pos:G.hp,key:G.key,hero:G.hero.slice(),raised,limp:G.limper!==null,k:G.k,mine:act,corr:corr,expl:ex});
   G.hb=true;draw();showFb(false,"Errou. O certo era: "+cn,ex,"Próxima mão",newHand);
   return;
  }
  let reason=(eff==="F")?"Correr é a jogada certa: "+explainShort():(eff==="X"?"Mão fraca demais para aumentar: ":"Mão forte para "+(eff==="C"?"pagar":"aumentar")+": ")+explainShort();
  if(mx)reason="Par médio: boa mão para jogar. "+mx.html;
+ if(rx)reason="Pagar é a jogada certa com este par. "+rx.html;
  if(eff==="F"){
   G.acts[0]="Largou";G.hb=true;draw();
   showFb(true,"Certo! Correr.",reason,"Próxima mão",newHand);
