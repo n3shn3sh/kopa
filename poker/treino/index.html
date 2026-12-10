@@ -44,7 +44,7 @@ body{margin:0;background:#0d1712;color:#eaf2ec;font-family:system-ui,sans-serif;
 #fb button{margin-top:10px;width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700}
 #fb .sm{font-size:12px;color:#b8cfc0;margin-top:6px}
 #tabs{display:flex;gap:6px;margin:4px 0 8px}
-#tabs button{flex:1;padding:9px 4px;border:0;border-radius:10px;background:#18271f;color:#9db3a3;font-size:14px;font-weight:600}
+#tabs button{flex:1;padding:9px 2px;border:0;border-radius:10px;background:#18271f;color:#9db3a3;font-size:13px;font-weight:600}
 #tabs button.on{background:#2e8b57;color:#fff}
 .card{background:#14231b;border:1px solid #24402f;border-radius:12px;padding:10px 12px;margin:8px 0}
 .card h4{margin:0 0 8px;font-size:14px;color:#cfe0d4}
@@ -63,7 +63,7 @@ body{margin:0;background:#0d1712;color:#eaf2ec;font-family:system-ui,sans-serif;
 small{display:block;color:#7f9887;font-size:11px;margin-top:10px;line-height:1.4}
 #rst{background:none;border:1px solid #2c4a38;color:#9db3a3;border-radius:8px;padding:3px 8px;font-size:11px}
 </style></head><body><div id="app">
-<div id="tabs"><button id="t0" class="on">Treinar</button><button id="t1">Estatísticas</button><button id="t2">Revisar <span id="nrev"></span></button><button id="t3">Ler aposta</button></div>
+<div id="tabs"><button id="t0" class="on">Treinar</button><button id="t1">Estat.</button><button id="t2">Revisar <span id="nrev"></span></button><button id="t3">Aposta</button><button id="t4">Outs</button></div>
 <div id="top"><div>Acertos <b id="sa">0</b> · Erros <b id="se">0</b> · Sequência <b id="ss">0</b></div><button id="rst">zerar placar</button></div>
 <div id="gameView">
 <div id="tbl"><div id="felt"></div><div id="center"><div id="pot"></div><div id="board"></div></div></div>
@@ -75,6 +75,7 @@ small{display:block;color:#7f9887;font-size:11px;margin-top:10px;line-height:1.4
 <div id="statsView" style="display:none"></div>
 <div id="revView" style="display:none"></div>
 <div id="lerView" style="display:none"></div>
+<div id="outView" style="display:none"></div>
 <small>Mesa de 6 jogadores, 100 big blinds (Rush & Cash). Meia = small blind (0,5), cheia = big blind (1). Aumento padrão: 3 big blinds. Depois do flop o treino é contra um único adversário. As respostas certas vêm das regras do app (Harrington e Kill Phil). Elas são uma boa base, mas não garantem lucro.</small>
 </div>
 <script>
@@ -235,11 +236,64 @@ function logDec(ok,ph,pos){LOG.push({t:Date.now(),ok:ok?1:0,ph:ph,pos:pos});if(L
 function logErr(e){e.t=Date.now();e.rev=0;ERR.push(e);if(ERR.length>300)ERR=ERR.slice(-300);store("treinoRCErr",ERR);updNrev()}
 function updNrev(){$("nrev").textContent=ERR.length?"("+ERR.length+")":""}
 function showTab(i){
- ["gameView","statsView","revView","lerView"].forEach((id,j)=>{$(id).style.display=j===i?"":"none"});
- [0,1,2,3].forEach(j=>$("t"+j).className=j===i?"on":"");
- if(i===1)drawStats();if(i===2)drawRev();if(i===3)lerNew();
+ ["gameView","statsView","revView","lerView","outView"].forEach((id,j)=>{$(id).style.display=j===i?"":"none"});
+ [0,1,2,3,4].forEach(j=>$("t"+j).className=j===i?"on":"");
+ if(i===1)drawStats();if(i===2)drawRev();if(i===3)lerNew();if(i===4)outNew();
 }
-["t0","t1","t2","t3"].forEach((id,i)=>$(id).onclick=()=>showTab(i));
+["t0","t1","t2","t3","t4"].forEach((id,i)=>$(id).onclick=()=>showTab(i));
+/* ===== Outs e equity ===== */
+let OUT=load("treinoOut",{a:0,e:0}),OQ=null;
+function outOpts(c,step,lo,hi){
+ const set=new Set([c]);let g=0;
+ while(set.size<4&&g++<60){const v=c+((Math.random()*7|0)-3)*step;if(v>=lo&&v<=hi)set.add(v)}
+ for(let v=lo;set.size<4&&v<=hi;v+=step)set.add(v);
+ return shuffle([...set]);
+}
+function outNew(){
+ let hero,board,o,tries=0;
+ do{const d=shuffle([...Array(52).keys()]);hero=[d[0],d[1]];board=d.slice(2,5);o=countOuts(hero,board);tries++}
+ while(tries<80&&o.s===0&&Math.random()<.8);
+ const eq=Math.round(Eng.sim(hero,board,1).eq*100);
+ OQ={hero,board,o,eq,eq5:Math.round(eq/5)*5,step:1,done:false};outDraw();
+}
+function outCards(v){
+ const row=(arr)=>{const r=document.createElement("div");r.style.cssText="display:flex;gap:6px;justify-content:center;margin:8px 0";arr.forEach(c=>r.appendChild(cardEl(c)));return r};
+ v.appendChild(row(OQ.board));v.appendChild(row(OQ.hero));
+}
+function outBtns(v,vals,fmtf,fn){
+ const b=document.createElement("div");b.id="obt";b.style.cssText="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap";
+ vals.forEach(x=>{const bt=document.createElement("button");bt.textContent=fmtf(x);bt.style.cssText="flex:1;min-width:70px;padding:16px 4px;border:0;border-radius:12px;font-size:18px;font-weight:700;color:#fff;background:#2a6fb0";bt.onclick=()=>fn(x);b.appendChild(bt)});
+ v.appendChild(b);
+}
+function outDraw(){
+ const v=$("outView");v.innerHTML="";
+ const t=document.createElement("div");t.className="card";
+ t.innerHTML='<h4>Acertos <b>'+OUT.a+'</b> · Erros <b>'+OUT.e+'</b></h4>'+(OQ.step===1?"<b>Passo 1:</b> quantos <b>outs fortes</b> você tem? (cartas que dão trinca, sequência, flush ou dois pares)":"<b>Passo 2:</b> qual a sua <b>equity</b> contra uma mão aleatória?");
+ v.appendChild(t);outCards(v);
+ if(OQ.step===1)outBtns(v,outOpts(OQ.o.s,1,0,18),x=>x,outAns1);
+ else outBtns(v,outOpts(OQ.eq5,10,5,95),x=>x+"%",outAns2);
+ const f=document.createElement("div");f.id="ofb";v.appendChild(f);
+}
+function outShow(ok,html,btn,fn){
+ const f=$("ofb");f.className="card";f.style.borderColor=ok?"#2e8b57":"#e05757";
+ f.innerHTML=html+'<button id="onx" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700">'+btn+'</button>';
+ $("onx").onclick=fn;$("obt").querySelectorAll("button").forEach(x=>x.disabled=true);
+}
+function outAns1(x){
+ if(OQ.done)return;OQ.done=true;
+ const ok=x===OQ.o.s;if(ok)OUT.a++;else OUT.e++;store("treinoOut",OUT);
+ const s=OQ.o.s,w=OQ.o.w;
+ let h=(ok?"<b>Certo!</b> ":"<b>Errou.</b> ")+handLabel(OQ.hero,OQ.board)+". Outs fortes: <b>"+s+"</b>"+(w?" (mais "+w+" que só fazem par)":"")+". ";
+ h+="Pela regra do 4 (flop, duas cartas por vir): "+s+" × 4 = cerca de <b>"+Math.min(s*4,100)+"%</b> de chance de melhorar até o river.";
+ outShow(ok,h,"Passo 2: equity",()=>{OQ.step=2;OQ.done=false;outDraw()});
+}
+function outAns2(x){
+ if(OQ.done)return;OQ.done=true;
+ const ok=x===OQ.eq5;if(ok)OUT.a++;else OUT.e++;store("treinoOut",OUT);
+ let h=(ok?"<b>Certo!</b> ":"<b>Errou.</b> ")+"Equity contra uma mão aleatória: <b>"+OQ.eq+"%</b>. ";
+ h+="Ela soma a força da sua mão atual com a chance de melhorar (seus outs). Para pagar uma aposta de 1/3 do pote você precisa de 20%, de 1/2 do pote 25%, de 2/3 do pote 29%, e de pote 33%.";
+ outShow(ok,h,"Próxima",outNew);
+}
 /* ===== Ler aposta ===== */
 let LER=load("treinoLer",{a:0,e:0,h:{}}),LQ=null;
 const LSZ={0:"passou (check)",.33:"apostou pouco (1/3 do pote)",.67:"apostou médio (2/3 do pote)",1:"apostou muito (pote)"};
