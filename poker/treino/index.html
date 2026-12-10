@@ -513,7 +513,7 @@ function score(ok,ph,pos){if(ok){ST.a++;ST.s++}else{ST.e++;ST.s=0}saveSt();logDe
 const NAME={F:"Correr (largar)",C:"Pagar",R:"Aumentar",K:"Aumentar",X:"Passar"};
 function handHint(h){
  const hi=h[0],lo=h[1],pair=hi===lo,su=h[2]==="s";
- if(pair)return h[0]>="T"||"AKQJ".includes(h[0])?"Par alto: bom para aumentar.":"Par pequeno ou médio: bom para ver o flop e torcer pela trinca, não para brigar sozinho.";
+ if(pair)return "AKQ".includes(h[0])?"Par alto: bom para aumentar.":/[JT987]/.test(h[0])||h[0]==="6"?"Par médio (JJ a 66): mão de jogar. Sem aumento antes, prefira aumentar; contra um aumento, pague.":"Par pequeno: bom para ver o flop e torcer pela trinca, não para brigar sozinho.";
  if(hi==="A"&&!"KQ".includes(lo)&&!su)return "Ás fraco sem naipe: perde para ás melhor e ganha só potes pequenos.";
  if(hi==="A"&&!"KQ".includes(lo))return "Ás fraco do mesmo naipe: ajuda com flush, mas ainda é dominado por ás melhor.";
  if(["KQ","KJ","KT","QJ","QT"].includes(hi+lo))return "É uma mão-problema (K-Q, K-J, K-T, Q-J, Q-T): domina e é dominada. Serve para roubar blinds, não para pagar aumento.";
