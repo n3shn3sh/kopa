@@ -189,7 +189,7 @@ function handLabel(hero,b){
  if(cat>=5)return "Você tem mão muito forte";
  if(cat===4)return "Você tem sequência";
  if(cat===3)return hr[0]===hr[1]?"Você tem trinca (set)":"Você tem trinca";
- if(cat===2)return "Você tem dois pares";
+ if(cat===2){const bp=b.some((c,i)=>b.some((d,j)=>j!==i&&d%13===c%13));return bp?"Você tem dois pares, mas um deles está na mesa (todos dividem esse par)":"Você tem dois pares"}
  if(cat===1){
   if(hr[0]===hr[1])return hr[0]>mx?"Você tem par maior que a mesa":"Você tem par menor que a mesa";
   const m=hr.find(x=>b.some(c=>c%13===x));
