@@ -59,6 +59,7 @@ body{margin:0;background:#0d1712;color:#eaf2ec;font-family:system-ui,sans-serif;
 .dy span{font-size:9px;color:#7f9887;margin-top:2px}
 .er{border-left:4px solid #e05757;background:#1c1414;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px}
 .er button{margin-top:6px;padding:8px 12px;border:0;border-radius:8px;background:#3a4a40;color:#fff;font-size:13px;font-weight:700}
+.mix{margin-top:8px;padding:7px 9px;border-radius:8px;background:#3a3000;border:1px solid #ffd23f;color:#ffd23f;font-size:13px;font-weight:600}
 small{display:block;color:#7f9887;font-size:11px;margin-top:10px;line-height:1.4}
 #rst{background:none;border:1px solid #2c4a38;color:#9db3a3;border-radius:8px;padding:3px 8px;font-size:11px}
 </style></head><body><div id="app">
@@ -498,11 +499,21 @@ function onAct(a){
  if(G.phase==="pre")return preAct(a);
  return postAct(a);
 }
+function mixInfo(){
+ if(G.raiser!==null||G.hp==="SB"||G.hp==="BB")return null;
+ if(!/^(JJ|TT|99|88|77|66)$/.test(G.key))return null;
+ const hi=/^(JJ|TT|99)$/.test(G.key);
+ const pr=G.hp==="UTG"?(hi?70:30):80;
+ const nm={UTG:"de UTG",HJ:"no Meio (HJ)",CO:"no Corte",BTN:"no Botão"}[G.hp];
+ return {r:pr,c:100-pr,html:'<div class="mix">Exemplo do livro (Harrington), '+G.key+" "+nm+": <b>"+pr+"%</b> das vezes aumenta (3 BB) e <b>"+(100-pr)+"%</b> paga (limp). As duas jogadas estão certas; correr não.</div>"};
+}
 function preAct(a){
  const raised=G.raiser!==null,d=G.dec;
  let corr=d.a; // R,F,X,K,C
  let act=a;if(!raised&&a==="K")act="R";
- let ok=act===corr;
+ const mx=mixInfo();
+ if(mx)corr="R";
+ let ok=act===corr||(mx&&act==="C");
  // SB sem aumento: limp aceito como mistura
  if(!ok&&!raised&&G.hp==="SB"&&corr==="R"&&act==="C")ok=true;
  score(ok,"pre",G.hp);
@@ -510,12 +521,14 @@ function preAct(a){
  const cname=eff==="R"?"Aumentar 3 BB":eff==="K"?"Reaumentar (~9 BB)":eff==="C"?"Pagar":eff==="X"?"Passar":"Correr";
  if(!ok){
   const cn=corr==="R"?"Aumentar 3 BB":corr==="K"?"Reaumentar (~9 BB)":corr==="C"?"Pagar":corr==="X"?"Passar":"Correr";
-  const ex=explainPre(act,corr);
+  let ex=explainPre(act,corr);
+  if(mx)ex="Par médio é mão para jogar, não para correr. "+mx.html;
   logErr({ph:"pre",pos:G.hp,key:G.key,hero:G.hero.slice(),raised,limp:G.limper!==null,k:G.k,mine:act,corr:corr,expl:ex});
   G.hb=true;draw();showFb(false,"Errou. O certo era: "+cn,ex,"Próxima mão",newHand);
   return;
  }
- const reason=(eff==="F")?"Correr é a jogada certa: "+explainShort():(eff==="X"?"Mão fraca demais para aumentar: ":"Mão forte para "+(eff==="C"?"pagar":"aumentar")+": ")+explainShort();
+ let reason=(eff==="F")?"Correr é a jogada certa: "+explainShort():(eff==="X"?"Mão fraca demais para aumentar: ":"Mão forte para "+(eff==="C"?"pagar":"aumentar")+": ")+explainShort();
+ if(mx)reason="Par médio: boa mão para jogar. "+mx.html;
  if(eff==="F"){
   G.acts[0]="Largou";G.hb=true;draw();
   showFb(true,"Certo! Correr.",reason,"Próxima mão",newHand);
@@ -541,7 +554,12 @@ function setupPostflop(corr){
  } else {
   // herói aumentou ou entrou: sorteia um pagador atrás
   const idx=POSORD.indexOf(G.hp),behind=POSORD.slice(idx+1);
-  if(corr==="C"){ // SB limp: cheia vê o flop
+  if(corr==="C"&&G.hp!=="SB"){ // limp de posição aberta: um jogador atrás vê o flop
+   const w={SB:2,BB:5,UTG:1,HJ:1,CO:1,BTN:2};
+   let list=[];behind.forEach(p=>{for(let i=0;i<(w[p]||1);i++)list.push(p)});
+   const p=list[(Math.random()*list.length)|0];opp=seatOfPos(p);G.contrib[0]=1;G.contrib[opp]=1;G.acts[opp]="Pagou 1";
+   for(const q of behind)if(q!==p)G.folded[seatOfPos(q)]=1,G.acts[seatOfPos(q)]="Largou";
+  } else if(corr==="C"){ // SB limp: cheia vê o flop
    opp=seatOfPos("BB");G.contrib[0]=1;G.contrib[opp]=1;
   } else {
    const w={SB:2,BB:5,UTG:1,HJ:1,CO:1,BTN:2};
