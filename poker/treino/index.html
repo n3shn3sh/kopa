@@ -254,6 +254,39 @@ function outOpts(c,step,lo,hi){
  for(let v=lo;set.size<4&&v<=hi;v+=step)set.add(v);
  return shuffle([...set]);
 }
+function outsDetail(hero,board){
+ const all=[...hero,...board],used=new Set(all),now=catOf(all),bd=n=>catOf([...board,n]);
+ const hr=[hero[0]%13,hero[1]%13],pocket=hr[0]===hr[1],g={flush:[],seq:[],trip:[],two:[],full:[],weak:[]};
+ for(let c=0;c<52;c++){if(used.has(c))continue;
+  const af=catOf([...all,c]),bo=bd(c),mine=hr.includes(c%13);
+  if(af<=now||af<=bo)continue;
+  if(af===5)g.flush.push(c);else if(af===4)g.seq.push(c);else if(af===3)g.trip.push(c);else if(af>=6)g.full.push(c);
+  else if(af===2&&!pocket&&mine)g.two.push(c);
+  else if(af===1&&now===0&&mine)g.weak.push(c);
+ }
+ return g;
+}
+function rkList(cs){const m={};cs.forEach(c=>{const r=RKP[c%13].replace("T","10");m[r]=(m[r]||0)+1});return Object.keys(m).join(" ou ")}
+function outsHow(hero,board){
+ const g=outsDetail(hero,board),L=[];let tot=0;
+ const add=(n,txt)=>{if(n){tot+=n;L.push(txt)}};
+ if(g.flush.length){const st=SUP[(g.flush[0]/13)|0];add(g.flush.length,"<b>Flush</b> ("+st+"): são 13 cartas de "+st+"; "+(13-g.flush.length)+" já estão na mesa ou na sua mão, então sobram <b>"+g.flush.length+"</b>.")}
+ if(g.seq.length)add(g.seq.length,"<b>Sequência</b>: falta um "+rkList(g.seq)+". Cada valor tem 4 cartas, uma de cada naipe: <b>"+g.seq.length+"</b>.");
+ if(g.trip.length)add(g.trip.length,"<b>Trinca</b>: um "+rkList(g.trip)+" (só sobraram "+g.trip.length+" no baralho): <b>"+g.trip.length+"</b>.");
+ if(g.full.length)add(g.full.length,"<b>Full house ou quadra</b>: "+rkList(g.full)+": <b>"+g.full.length+"</b>.");
+ if(g.two.length)add(g.two.length,"<b>Dois pares</b> pareando uma carta da sua mão ("+rkList(g.two)+"; sobram 3 cartas de cada valor): <b>"+g.two.length+"</b>.");
+ let h="<br><b>Como contar:</b> procure as cartas do baralho que melhoram você para trinca, sequência, flush, full ou dois pares. ";
+ h+=L.length?"<br>• "+L.join("<br>• ")+"<br>Soma: <b>"+tot+"</b> outs fortes. (Cada carta conta uma vez só, mesmo se servir para duas coisas.)":"Aqui nenhuma carta faz isso, então são <b>0</b> outs fortes.";
+ if(g.weak.length)h+="<br>• Cartas que só fazem <b>par</b> ("+rkList(g.weak)+"): "+g.weak.length+". Elas melhoram pouco e não entram nos outs fortes.";
+ h+="<br>Não contam cartas que também melhoram a mão de quem está contra você (por exemplo, um par na mesa).";
+ return h;
+}
+function nowStrength(hero,board){
+ const used=new Set([...hero,...board]),rest=[];for(let c=0;c<52;c++)if(!used.has(c))rest.push(c);
+ const mine=Eng.ev([...hero,...board]);let w=0,t=0,n=0;
+ for(let i=0;i<rest.length;i++)for(let j=i+1;j<rest.length;j++){const o=Eng.ev([rest[i],rest[j],...board]);n++;if(mine>o)w++;else if(mine===o)t++}
+ return (w+t/2)/n;
+}
 function outNew(){
  let hero,board,o,tries=0;
  do{const d=shuffle([...Array(52).keys()]);hero=[d[0],d[1]];board=d.slice(2,5);o=countOuts(hero,board);tries++}
@@ -289,14 +322,21 @@ function outAns1(x){
  const ok=x===OQ.o.s;if(ok)OUT.a++;else OUT.e++;store("treinoOut",OUT);
  const s=OQ.o.s,w=OQ.o.w;
  let h=(ok?"<b>Certo!</b> ":"<b>Errou.</b> ")+handLabel(OQ.hero,OQ.board)+". Outs fortes: <b>"+s+"</b>"+(w?" (mais "+w+" que só fazem par)":"")+". ";
- h+="Pela regra do 4 (flop, duas cartas por vir): "+s+" × 4 = cerca de <b>"+Math.min(s*4,100)+"%</b> de chance de melhorar até o river.";
+ h+=outsHow(OQ.hero,OQ.board);
+ h+="<br><b>Regra do 4:</b> no flop faltam duas cartas, então "+s+" × 4 = cerca de <b>"+Math.min(s*4,100)+"%</b> de chance de melhorar até o river (no turn, com uma carta só, é × 2).";
  outShow(ok,h,"Passo 2: equity",()=>{OQ.step=2;OQ.done=false;outDraw()});
 }
 function outAns2(x){
  if(OQ.done)return;OQ.done=true;
  const ok=x===OQ.eq5;if(ok)OUT.a++;else OUT.e++;store("treinoOut",OUT);
- let h=(ok?"<b>Certo!</b> ":"<b>Errou.</b> ")+"Equity contra uma mão aleatória: <b>"+OQ.eq+"%</b>. ";
- h+="Ela soma a força da sua mão atual com a chance de melhorar (seus outs). Para pagar uma aposta de 1/3 do pote você precisa de 20%, de 1/2 do pote 25%, de 2/3 do pote 29%, e de pote 33%.";
+ const now=Math.round(nowStrength(OQ.hero,OQ.board)*100),sS=OQ.o.s,wW=OQ.o.w;
+ const est=Math.max(0,Math.min(99,Math.round(5+0.65*now+2*sS+1.5*wW)));
+ let h=(ok?"<b>Certo!</b> ":"<b>Errou.</b> ")+"Equity contra uma mão aleatória: <b>"+OQ.eq+"%</b>.";
+ h+="<br><b>Como chegar nesse número:</b>";
+ h+="<br>1) <b>Força hoje:</b> se não viesse mais nenhuma carta, sua mão ("+handLabel(OQ.hero,OQ.board).replace("Você tem ","").replace(/^só /,"")+") ganharia de cerca de <b>"+now+"%</b> das mãos possíveis. Atalho (médias): só carta alta ≈ 30%, par fraco ≈ 75%, par de topo ≈ 90%, dois pares ou mais ≈ 97%.";
+ h+="<br>2) <b>Outs:</b> some 2 pontos por out forte ("+sS+" × 2 = "+(2*sS)+") e 1,5 por out que só faz par ("+wW+" × 1,5 = "+(1.5*wW).toFixed(1).replace(".0","")+").";
+ h+="<br>3) <b>Conta:</b> 5 + 0,65 × "+now+" + "+(2*sS)+" + "+(1.5*wW).toFixed(1).replace(".0","")+" ≈ <b>"+est+"%</b>. A simulação deu "+OQ.eq+"%. A conta é uma aproximação e costuma errar uns 4 pontos.";
+ h+="<br><b>Para decidir:</b> para pagar uma aposta de 1/3 do pote você precisa de 20%, de 1/2 do pote 25%, de 2/3 do pote 29%, e de pote 33%.";
  outShow(ok,h,"Próxima",outNew);
 }
 /* ===== Ler aposta ===== */
@@ -434,7 +474,7 @@ function miniCards(a,cls){return a.map(c=>cardEl(c,cls).outerHTML).join("")}
 function drawRev(){
  const V=$("revView");
  if(!ERR.length){V.innerHTML='<div class="card" style="text-align:center;color:#9db3a3">Nenhum erro para revisar. Continue treinando.</div>';return}
- let h='<div style="font-size:12px;color:#9db3a3;margin:4px 0">'+ERR.length+' erro'+(ERR.length>1?"s":"")+' guardado'+(ERR.length>1?"s":"")+'. Acerte uma situação 2 vezes seguidas e ela sai da lista.</div><button id="rvgo" style="width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700;margin-bottom:6px">Treinar os erros</button>';
+ let h='<div style="font-size:12px;color:#9db3a3;margin:4px 0">'+ERR.length+' erro'+(ERR.length>1?"s":"")+' guardado'+(ERR.length>1?"s":"")+'. Acerte uma situação 3 vezes seguidas e ela sai da lista.</div><button id="rvgo" style="width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700;margin-bottom:6px">Treinar os erros</button>';
  h+=ERR.slice().reverse().map((e,i)=>{const idx=ERR.length-1-i;return '<div class="er"><div style="display:flex;gap:3px;align-items:center;margin-bottom:6px">'+miniCards(e.hero,"sm")+(e.board&&e.board.length?'<span style="width:8px"></span>'+miniCards(e.board,"sm"):"")+'</div><b>'+sitText(e)+'</b>'+nPlTxt(e)+'<br>Você: '+anm(e,e.mine)+' · Certo: '+anm(e,e.corr)+'<div style="margin-top:6px;color:#cfe0d4">'+e.expl+'</div><button data-i="'+idx+'">Apagar</button></div>'}).join("");
  V.innerHTML=h;
  $("rvgo").onclick=startRev;
@@ -451,7 +491,7 @@ function startRev(){
   V.querySelectorAll("#rvb button").forEach(x=>x.disabled=true);
   e.rev=ok?(e.rev||0)+1:0;
   let note="";
-  if(ok&&e.rev>=2){ERR.splice(i,1);note="<br><b>Dominada: saiu da lista.</b>"}else if(ok)note="<br>Mais uma vez certa e ela sai da lista.";
+  if(ok&&e.rev>=3){ERR.splice(i,1);note="<br><b>Dominada (3 acertos seguidos): saiu da lista.</b>"}else if(ok)note="<br>Acertos seguidos: <b>"+e.rev+" de 3</b>. Faltam "+(3-e.rev)+" para sair da lista.";else note="<br>A contagem de acertos seguidos voltou a zero.";
   store("treinoRCErr",ERR);updNrev();
   $("rvf").innerHTML='<div class="card" style="border-color:'+(ok?"#4cd98a":"#e05757")+'"><h4>'+(ok?"Certo!":"Errou. O certo era: "+anm(e,e.corr))+'</h4>'+e.expl+note+'<button id="rvn" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700">'+(ERR.length?"Próximo":"Voltar à lista")+'</button></div>';
   $("rvn").onclick=ERR.length?startRev:drawRev;
