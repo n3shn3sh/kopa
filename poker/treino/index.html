@@ -15,6 +15,12 @@ body{margin:0;background:#0d1712;color:#eaf2ec;font-family:system-ui,sans-serif;
 .seat.hero .nm{border-color:#4cd98a;background:#14301f}
 .seat.out .nm{opacity:.45}
 .seat .act{font-size:10px;color:#ffd166;min-height:12px;margin-top:2px}
+.bub{position:absolute;z-index:5;transform:translate(-50%,-50%);background:#ff9f1c;color:#1b1000;font-weight:800;font-size:15px;padding:5px 11px;border-radius:14px;box-shadow:0 3px 8px #0009;white-space:nowrap;animation:pop .35s ease-out;text-align:center;line-height:1.1}
+.bub small{display:block;font-size:11px;font-weight:700;margin:0;color:#1b1000}
+.bub.r{background:#ff5252;color:#fff}.bub.r small{color:#fff}
+.bub:after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#ff9f1c}
+.bub.r:after{border-top-color:#ff5252}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}70%{transform:translate(-50%,-50%) scale(1.15)}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
 .dl{display:inline-block;background:#fff;color:#000;border-radius:50%;width:15px;height:15px;line-height:15px;font-size:10px;font-weight:700;margin-left:3px}
 .bl{display:inline-block;background:#ffd166;color:#000;border-radius:8px;padding:0 4px;font-size:9px;font-weight:700;margin-left:3px}
 #center{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;width:70%}
@@ -354,6 +360,15 @@ function draw(){
   const p=G.pos[s];
   d.innerHTML='<div class="nm">'+(s===0?"Você":"Jogador "+s)+'<br>'+POSNM[p]+(p==="BTN"?'<span class="dl">D</span>':"")+(p==="SB"?'<span class="bl">0,5</span>':"")+(p==="BB"?'<span class="bl">1</span>':"")+'<br>100</div><div class="act">'+(G.acts[s]||"")+'</div>';
   T.appendChild(d);
+ }
+ for(let s2=0;s2<6;s2++){
+  const m=(G.acts[s2]||"").match(/^(Apostou|Aumentou|Reaumentou)\s*(.*)$/);
+  if(!m||G.folded[s2]&&s2!==0)continue;
+  const bx=POSXY[s2][0]+(50-POSXY[s2][0])*0.5,by=POSXY[s2][1]+(42-POSXY[s2][1])*0.5;
+  const e=document.createElement("div");e.className="bub"+(m[1]==="Apostou"?"":" r");
+  e.style.left=bx+"%";e.style.top=by+"%";
+  e.innerHTML=(m[1]==="Apostou"?"Bet!":"Raise!")+(m[2]?"<small>"+m[2]+" BB</small>":"");
+  T.appendChild(e);
  }
  let pot=0;G.contrib.forEach(x=>pot+=x);G.pot=pot;
  $("pot").textContent="Pote: "+fmt(pot)+" BB";
