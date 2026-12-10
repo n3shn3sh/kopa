@@ -64,6 +64,7 @@ body{margin:0;background:#0d1712;color:#eaf2ec;font-family:system-ui,sans-serif;
 .dy span{font-size:9px;color:#7f9887;margin-top:2px}
 .er{border-left:4px solid #e05757;background:#1c1414;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px}
 .er button{margin-top:6px;padding:8px 12px;border:0;border-radius:8px;background:#3a4a40;color:#fff;font-size:13px;font-weight:700}
+.chk{margin-top:8px;padding:8px 10px;border-radius:8px;background:#122234;border:1px solid #2a6fb0;color:#cfe3f7;font-size:13px;line-height:1.5}
 .mix{margin-top:8px;padding:7px 9px;border-radius:8px;background:#3a3000;border:1px solid #ffd23f;color:#ffd23f;font-size:13px;font-weight:600}
 small{display:block;color:#7f9887;font-size:11px;margin-top:10px;line-height:1.4}
 #rst{background:none;border:1px solid #2c4a38;color:#9db3a3;border-radius:8px;padding:3px 8px;font-size:11px}
@@ -637,6 +638,20 @@ function mixInfo(){
  const nm={UTG:"de UTG",HJ:"no Meio (HJ)",CO:"no Corte",BTN:"no Botão"}[G.hp];
  return {r:pr,c:100-pr,html:'<div class="mix">Livro (Harrington), '+G.key+" "+nm+": <b>"+pr+"%</b> das vezes aumenta (3 BB) e <b>"+(100-pr)+"%</b> paga (limp). No Rush & Cash os adversários não te acompanham, então misturar ajuda pouco: <b>prefira aumentar</b>. Pagar também é aceito; correr não.</div>"};
 }
+function chkRaise(corr){
+ const po=["UTG","HJ","CO","BTN","SB","BB"],rp=G.pos[G.raiser],hi=po.indexOf(G.hp);
+ const early=["UTG","HJ"].includes(rp),nm={UTG:"o UTG",HJ:"o HJ",CO:"o Corte",BTN:"o Botão",SB:"a Meia",BB:"a Cheia"}[rp];
+ const inPos=["SB","BB","UTG","HJ","CO","BTN"].indexOf(G.hp)>["SB","BB","UTG","HJ","CO","BTN"].indexOf(rp);
+ const behind=po.slice(hi+1).length;
+ let h='<div class="chk"><b>Como pensar contra um aumento:</b>';
+ h+="<br>1) <b>Quem aumentou:</b> "+nm+(early?", de posição inicial. Costuma ter mão forte.":", de posição mais tarde. Abre com mais mãos, mas ainda tem mão de valor.");
+ const ht=handHint(G.key)||"";
+ h+="<br>2) <b>Minha mão perde para a dele?</b> "+(corr==="F"?((!ht||!/perde|fraco|pequeno|marginal/i.test(ht))?"Ela só ganha quando acerta o flop, e quem aumentou tende a ter uma mão melhor.":ht):(ht||"Ela é forte o bastante para enfrentar a mão de quem aumentou."));
+ h+="<br>3) <b>Posição:</b> "+(inPos?"você age depois dele no flop (vantagem).":"você age antes dele no flop (desvantagem em todas as rodadas).");
+ h+="<br>4) <b>Atrás de mim:</b> "+(behind>0?(behind>1?"ainda faltam "+behind+" jogadores":"ainda falta 1 jogador")+" para agir. Se algum reaumentar, você perde mais fichas.":"ninguém mais age.");
+ h+="<br><b>Conclusão:</b> "+(corr==="F"?"sem boas respostas nas perguntas acima, o certo é largar.":corr==="C"?"a mão é boa o bastante para pagar, mas não para reaumentar.":"a mão é forte por si só: reaumente.")+"</div>";
+ return h;
+}
 function preAct(a){
  const raised=G.raiser!==null,d=G.dec;
  let corr=d.a; // R,F,X,K,C
@@ -661,6 +676,7 @@ function preAct(a){
  if(!ok){
   const cn=corr==="R"?"Aumentar 3 BB":corr==="K"?"Reaumentar (~9 BB)":corr==="C"?"Pagar":corr==="X"?"Passar":"Correr";
   let ex=explainPre(act,corr);
+  if(raised&&G.raiser!==null&&!rx)ex+=chkRaise(corr);
   if(mx)ex="Par médio é mão para jogar, não para correr. "+mx.html;
   if(rx)ex="Contra um aumento, esse par é para pagar. "+rx.html;
   logErr({tb:snap(),ph:"pre",pos:G.hp,key:G.key,hero:G.hero.slice(),raised,limp:G.limper!==null,k:G.k,mine:act,corr:corr,expl:ex});
