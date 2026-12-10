@@ -259,7 +259,7 @@ function drawStats(){
  V.innerHTML=h;
 }
 function sitText(e){
- if(e.ph==="pre")return POSNM[e.pos]+" · "+(e.raised?"alguém aumentou para 3":"ninguém entrou");
+ if(e.ph==="pre")return POSNM[e.pos]+" · "+(e.raised?"alguém aumentou para 3":e.limp?"alguém só pagou (limp)":"ninguém entrou");
  return PHN[e.ph]+" · "+POSNM[e.pos]+" · pote "+fmt(e.pot)+" BB"+(e.facing>0?" · apostaram "+Math.round(e.facing*100)+"% do pote":" · sem aposta contra você");
 }
 function miniCards(a,cls){return a.map(c=>cardEl(c,cls).outerHTML).join("")}
@@ -276,7 +276,7 @@ function startRev(){
  if(!ERR.length)return drawRev();
  const i=(Math.random()*ERR.length)|0,e=ERR[i];
  const V=$("revView"),pre=e.ph==="pre";
- const btns=pre?(e.raised?[["F","Correr"],["C","Pagar"],["K","Aumentar"]]:[["F","Correr"],["C","Pagar"],["R","Aumentar"]]):(e.facing>0?[["F","Largar"],["C","Pagar"],["K","Aumentar"]]:[["X","Passar"],["R","Apostar"]]);
+ const btns=pre?(e.limp?[["X","Passar"],["R","Aumentar"]]:e.raised?[["F","Correr"],["C","Pagar"],["K","Aumentar"]]:[["F","Correr"],["C","Pagar"],["R","Aumentar"]]):(e.facing>0?[["F","Largar"],["C","Pagar"],["K","Aumentar"]]:[["X","Passar"],["R","Apostar"]]);
  V.innerHTML='<div class="card" style="text-align:center"><div style="font-size:13px;color:#9db3a3;margin-bottom:8px">'+sitText(e)+'</div><div style="display:flex;gap:4px;justify-content:center">'+miniCards(e.hero,"")+'</div>'+(e.board&&e.board.length?'<div style="display:flex;gap:3px;justify-content:center;margin-top:8px">'+miniCards(e.board,"")+'</div>':"")+'</div><div id="rvb" style="display:flex;gap:8px">'+btns.map(b=>'<button data-a="'+b[0]+'" class="b'+(b[0]==="K"||b[0]==="R"?"R":b[0]==="C"?"C":b[0]==="F"?"F":"X")+'" style="flex:1;padding:16px 4px;border:0;border-radius:12px;font-size:17px;font-weight:700;color:#fff">'+b[1]+'</button>').join("")+'</div><div id="rvf"></div>';
  V.querySelectorAll("#rvb button").forEach(b=>b.onclick=()=>{
   const a=b.dataset.a,ok=a===e.corr;
@@ -310,7 +310,13 @@ function newHand(){
   if(raiser===null&&Math.random()<pr[p]){raiser=s;G.contrib[s]=3;G.acts[s]="Aumentou 3"}
   else{G.folded[s]=1;G.acts[s]="Largou"}
  }
- if(G.hp==="BB"&&raiser===null){
+ G.limper=null;
+ if(G.hp==="BB"&&raiser===null&&Math.random()<0.4){
+  const c=[0,1,2,3,4].map(i=>seatOfPos(POSORD[i]));
+  const s=c[(Math.random()*c.length)|0];
+  G.folded[s]=0;G.limper=s;G.contrib[s]=1;G.acts[s]="Pagou 1";
+ }
+ if(G.hp==="BB"&&raiser===null&&G.limper===null){
   // a cheia sempre enfrenta um aumento neste treino
   const c=[0,1,2,3,4].filter(i=>G.folded[seatOfPos(POSORD[i])]);
   const p=POSORD[c[(Math.random()*c.length)|0]],s=seatOfPos(p);
@@ -322,6 +328,11 @@ function newHand(){
 }
 function behindCount(){return 5-POSORD.indexOf(G.hp)}
 function askPre(){
+ if(G.hp==="BB"&&G.raiser===null){
+  S.opp=1;S.pos="BB";S.raised=false;S.mode="cash";G.k=1;G.key=handKey(G.hero);G.dec=decide(G.key);G.phase="pre";
+  $("msg").textContent="Alguém só pagou a cheia (limp). Você está na Cheia: pode passar ou aumentar.";
+  setBtns([["X","Passar"],["R","Aumentar"]]);return;
+ }
  G.phase="pre";
  const raised=G.raiser!==null;
  const k=Math.max(1,Math.min(5,raised?1+behindCount():behindCount()));
@@ -373,7 +384,11 @@ function explainPre(act,corr){
  const key=G.key,pos=POSNM[G.hp],raised=G.raiser!==null;
  let t="Sua mão <b>"+cardTxt(G.hero[0])+" "+cardTxt(G.hero[1])+"</b> ("+key+") ganha cerca de <b>"+Math.round(d.e)+"%</b> contra "+k+" adversário"+(k>1?"s":"")+" (o justo seria "+Math.round(100/(k+1))+"%).<br>";
  const hint=handHint(key);
- if(!raised){
+ if(!raised&&G.hp==="BB"){
+  const need=th(2.0);
+  if(corr==="X")t+="Para aumentar da cheia precisa de "+need.toFixed(2).replace(".",",")+"× o justo; você tem "+d.r.toFixed(2).replace(".",",")+"×. <b>Passe</b> e veja o flop de graça.";
+  else t+="Você tem "+d.r.toFixed(2).replace(".",",")+"× o justo (precisa de "+need.toFixed(2).replace(".",",")+"×). Com mão forte <b>aumente 3 BB</b> contra o limper: ele pagou fraco e você tem a posição de fechar a ação.";
+ } else if(!raised){
   const need=th(OPEN[G.hp]);
   if(corr==="F")t+="Para abrir de <b>"+pos+"</b> precisa de "+need.toFixed(2).replace(".",",")+"× o justo; você tem "+d.r.toFixed(2).replace(".",",")+"×. Largue: ainda faltam "+behindCount()+" jogador"+(behindCount()>1?"es":"")+" depois de você.";
   else if(act==="F")t+="Aqui é para <b>aumentar</b> 3 BB: você tem "+d.r.toFixed(2).replace(".",",")+"× o justo e precisa de "+need.toFixed(2).replace(".",",")+"×. Largar essa mão perde dinheiro (você roubaria os blinds e teria vantagem).";
@@ -406,21 +421,21 @@ function preAct(a){
  if(!ok&&!raised&&G.hp==="SB"&&corr==="R"&&act==="C")ok=true;
  score(ok,"pre",G.hp);
  const eff=ok?act:corr;
- const cname=eff==="R"?"Aumentar 3 BB":eff==="K"?"Reaumentar (~9 BB)":eff==="C"?"Pagar":"Correr";
+ const cname=eff==="R"?"Aumentar 3 BB":eff==="K"?"Reaumentar (~9 BB)":eff==="C"?"Pagar":eff==="X"?"Passar":"Correr";
  if(!ok){
-  const cn=corr==="R"?"Aumentar 3 BB":corr==="K"?"Reaumentar (~9 BB)":corr==="C"?"Pagar":"Correr";
+  const cn=corr==="R"?"Aumentar 3 BB":corr==="K"?"Reaumentar (~9 BB)":corr==="C"?"Pagar":corr==="X"?"Passar":"Correr";
   const ex=explainPre(act,corr);
-  logErr({ph:"pre",pos:G.hp,key:G.key,hero:G.hero.slice(),raised,k:G.k,mine:act,corr:corr,expl:ex});
+  logErr({ph:"pre",pos:G.hp,key:G.key,hero:G.hero.slice(),raised,limp:G.limper!==null,k:G.k,mine:act,corr:corr,expl:ex});
   showFb(false,"Errou. O certo era: "+cn,ex,"Próxima mão",newHand);
   return;
  }
- const reason=(eff==="F")?"Correr é a jogada certa: "+explainShort():"Mão forte para "+(eff==="C"?"pagar":"aumentar")+": "+explainShort();
+ const reason=(eff==="F")?"Correr é a jogada certa: "+explainShort():(eff==="X"?"Mão fraca demais para aumentar: ":"Mão forte para "+(eff==="C"?"pagar":"aumentar")+": ")+explainShort();
  if(eff==="F"){
   G.acts[0]="Largou";draw();
   showFb(true,"Certo! Correr.",reason,"Próxima mão",newHand);
   return;
  }
- G.acts[0]=eff==="C"?"Pagou":(eff==="K"?"Reaumentou 9":"Aumentou 3");
+ G.acts[0]=eff==="X"?"Passou":eff==="C"?"Pagou":(eff==="K"?"Reaumentou 9":"Aumentou 3");
  setupPostflop(eff);
  showFb(true,"Certo! "+cname+".",reason,"Ver o flop",startFlop);
  draw();
@@ -431,7 +446,10 @@ function explainShort(){
 function setupPostflop(corr){
  const h=0;
  let opp;
- if(G.raiser!==null){opp=G.raiser;
+ if(G.limper!==null){
+  opp=G.limper;
+  if(corr==="R"){G.contrib[0]=3;G.contrib[opp]=3;G.acts[opp]="Pagou 3"}
+ } else if(G.raiser!==null){opp=G.raiser;
   if(corr==="K"){G.contrib[0]=9;G.contrib[opp]=9;G.acts[opp]="Pagou 9"}
   else{G.contrib[0]=3}
  } else {
