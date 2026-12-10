@@ -37,15 +37,36 @@ body{margin:0;background:#0d1712;color:#eaf2ec;font-family:system-ui,sans-serif;
 #fb h3{margin:0 0 6px;font-size:17px}
 #fb button{margin-top:10px;width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700}
 #fb .sm{font-size:12px;color:#b8cfc0;margin-top:6px}
+#tabs{display:flex;gap:6px;margin:4px 0 8px}
+#tabs button{flex:1;padding:9px 4px;border:0;border-radius:10px;background:#18271f;color:#9db3a3;font-size:14px;font-weight:600}
+#tabs button.on{background:#2e8b57;color:#fff}
+.card{background:#14231b;border:1px solid #24402f;border-radius:12px;padding:10px 12px;margin:8px 0}
+.card h4{margin:0 0 8px;font-size:14px;color:#cfe0d4}
+.kp{display:flex;gap:8px}.kp div{flex:1;background:#0f1b14;border-radius:10px;padding:8px;text-align:center}
+.kp b{display:block;font-size:20px;color:#fff}.kp span{font-size:11px;color:#9db3a3}
+.br{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:12px}
+.br .l{width:64px;color:#b8cfc0}.br .t{flex:1;background:#0f1b14;border-radius:5px;height:16px;overflow:hidden}
+.br .t i{display:block;height:100%;background:#2e8b57}.br .v{width:70px;text-align:right;color:#9db3a3}
+.dy{display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:6px}
+.dy div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.dy i{display:block;width:100%;background:#2e8b57;border-radius:3px 3px 0 0;min-height:2px}
+.dy span{font-size:9px;color:#7f9887;margin-top:2px}
+.er{border-left:4px solid #e05757;background:#1c1414;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px}
+.er button{margin-top:6px;padding:8px 12px;border:0;border-radius:8px;background:#3a4a40;color:#fff;font-size:13px;font-weight:700}
 small{display:block;color:#7f9887;font-size:11px;margin-top:10px;line-height:1.4}
 #rst{background:none;border:1px solid #2c4a38;color:#9db3a3;border-radius:8px;padding:3px 8px;font-size:11px}
 </style></head><body><div id="app">
-<div id="top"><div>Acertos <b id="sa">0</b> · Erros <b id="se">0</b> · Sequência <b id="ss">0</b></div><button id="rst">zerar</button></div>
+<div id="tabs"><button id="t0" class="on">Treinar</button><button id="t1">Estatísticas</button><button id="t2">Revisar <span id="nrev"></span></button></div>
+<div id="top"><div>Acertos <b id="sa">0</b> · Erros <b id="se">0</b> · Sequência <b id="ss">0</b></div><button id="rst">zerar placar</button></div>
+<div id="gameView">
 <div id="tbl"><div id="felt"></div><div id="center"><div id="pot"></div><div id="board"></div></div></div>
 <div id="hcards"></div>
 <div id="msg"></div>
 <div id="btns"></div>
 <div id="fb"></div>
+</div>
+<div id="statsView" style="display:none"></div>
+<div id="revView" style="display:none"></div>
 <small>Mesa de 6 jogadores, 100 big blinds (Rush & Cash). Meia = small blind (0,5), cheia = big blind (1). Aumento padrão: 3 big blinds. Depois do flop o treino é contra um único adversário. As respostas certas vêm das regras do app (Harrington e Kill Phil). Elas são uma boa base, mas não garantem lucro.</small>
 </div>
 <script>
@@ -198,6 +219,77 @@ try{const z=JSON.parse(localStorage.getItem("treinoRC")||"null");if(z)Object.ass
 function saveSt(){try{localStorage.setItem("treinoRC",JSON.stringify(ST))}catch(e){}$("sa").textContent=ST.a;$("se").textContent=ST.e;$("ss").textContent=ST.s}
 $("rst").onclick=()=>{ST.a=0;ST.e=0;ST.s=0;saveSt()};
 
+function load(k,d){try{const z=JSON.parse(localStorage.getItem(k)||"null");return z==null?d:z}catch(e){return d}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let LOG=load("treinoRCLog",[]),ERR=load("treinoRCErr",[]);
+function dkey(t){const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function logDec(ok,ph,pos){LOG.push({t:Date.now(),ok:ok?1:0,ph:ph,pos:pos});if(LOG.length>3000)LOG=LOG.slice(-3000);store("treinoRCLog",LOG)}
+function logErr(e){e.t=Date.now();e.rev=0;ERR.push(e);if(ERR.length>300)ERR=ERR.slice(-300);store("treinoRCErr",ERR);updNrev()}
+function updNrev(){$("nrev").textContent=ERR.length?"("+ERR.length+")":""}
+function showTab(i){
+ ["gameView","statsView","revView"].forEach((id,j)=>{$(id).style.display=j===i?"":"none"});
+ [0,1,2].forEach(j=>$("t"+j).className=j===i?"on":"");
+ if(i===1)drawStats();if(i===2)drawRev();
+}
+["t0","t1","t2"].forEach((id,i)=>$(id).onclick=()=>showTab(i));
+const PHN={pre:"Pré-flop",flop:"Flop",turn:"Turn",river:"River"};
+const ANM={F:"Correr/Largar",C:"Pagar",R:"Aumentar/Apostar",K:"Aumentar",X:"Passar"};
+function anm(e,a){return ({F:e.ph==="pre"?"Correr":"Largar",C:"Pagar",R:e.ph==="pre"?"Aumentar":"Apostar",K:"Aumentar",X:"Passar"})[a]}
+function bars(list){return list.map(x=>'<div class="br"><div class="l">'+x[0]+'</div><div class="t"><i style="width:'+x[1]+'%"></i></div><div class="v">'+(x[2]?x[1]+'% ('+x[3]+')':'—')+'</div></div>').join("")}
+function pct(a,b){return b?Math.round(100*a/b):0}
+function drawStats(){
+ const V=$("statsView");
+ const n=LOG.length,ok=LOG.reduce((a,x)=>a+x.ok,0);
+ const today=dkey(Date.now()),tl=LOG.filter(x=>dkey(x.t)===today),tok=tl.reduce((a,x)=>a+x.ok,0);
+ let best=0,cur=0;LOG.forEach(x=>{if(x.ok){cur++;if(cur>best)best=cur}else cur=0});
+ let h='<div class="card"><div class="kp"><div><b>'+(n?pct(ok,n)+"%":"—")+'</b><span>acerto geral</span></div><div><b>'+n+'</b><span>decisões</span></div><div><b>'+(tl.length?pct(tok,tl.length)+"%":"—")+'</b><span>hoje ('+tl.length+')</span></div><div><b>'+best+'</b><span>melhor sequência</span></div></div></div>';
+ const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(dkey(d.getTime()))}
+ const dd=days.map(k=>{const l=LOG.filter(x=>dkey(x.t)===k);return {k:k,n:l.length,p:pct(l.reduce((a,x)=>a+x.ok,0),l.length)}});
+ h+='<div class="card"><h4>% de acerto por dia (14 dias)</h4><div class="dy">'+dd.map(x=>'<div><i style="height:'+(x.n?Math.max(x.p,3):0)+'%"></i><span>'+x.k.slice(8)+'/'+x.k.slice(5,7)+'</span></div>').join("")+'</div><div style="font-size:11px;color:#7f9887;margin-top:4px">Dia sem barra: sem treino.</div></div>';
+ const bl=[];for(let i=0;i<LOG.length;i+=20){const c=LOG.slice(i,i+20);if(c.length>=10)bl.push(pct(c.reduce((a,x)=>a+x.ok,0),c.length))}
+ const last=bl.slice(-12);
+ h+='<div class="card"><h4>Evolução (blocos de 20 decisões)</h4>'+(last.length?'<div class="dy">'+last.map(p=>'<div><i style="height:'+Math.max(p,3)+'%"></i><span>'+p+'%</span></div>').join("")+'</div>':'<div style="font-size:12px;color:#7f9887">Jogue pelo menos 10 decisões.</div>')+'</div>';
+ const ph=["pre","flop","turn","river"].map(p=>{const l=LOG.filter(x=>x.ph===p),o=l.reduce((a,x)=>a+x.ok,0);return [PHN[p],pct(o,l.length),l.length,o+"/"+l.length]});
+ h+='<div class="card"><h4>Por fase</h4>'+bars(ph)+'</div>';
+ const pp=["UTG","HJ","CO","BTN","SB","BB"].map(p=>{const l=LOG.filter(x=>x.pos===p),o=l.reduce((a,x)=>a+x.ok,0);return [POSNM[p],pct(o,l.length),l.length,o+"/"+l.length]});
+ h+='<div class="card"><h4>Por posição</h4>'+bars(pp)+'</div>';
+ const cnt={};ERR.forEach(e=>{const k=(e.ph==="pre"?e.key+" · "+POSNM[e.pos]:PHN[e.ph]+" · "+POSNM[e.pos]);cnt[k]=(cnt[k]||0)+1});
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ h+='<div class="card"><h4>Onde você mais erra</h4>'+(top.length?top.map(x=>'<div class="br"><div class="l" style="width:190px">'+x[0]+'</div><div class="v" style="width:auto">'+x[1]+'×</div></div>').join(""):'<div style="font-size:12px;color:#7f9887">Nenhum erro guardado.</div>')+'</div>';
+ V.innerHTML=h;
+}
+function sitText(e){
+ if(e.ph==="pre")return POSNM[e.pos]+" · "+(e.raised?"alguém aumentou para 3":"ninguém entrou");
+ return PHN[e.ph]+" · "+POSNM[e.pos]+" · pote "+fmt(e.pot)+" BB"+(e.facing>0?" · apostaram "+Math.round(e.facing*100)+"% do pote":" · sem aposta contra você");
+}
+function miniCards(a,cls){return a.map(c=>cardEl(c,cls).outerHTML).join("")}
+function drawRev(){
+ const V=$("revView");
+ if(!ERR.length){V.innerHTML='<div class="card" style="text-align:center;color:#9db3a3">Nenhum erro para revisar. Continue treinando.</div>';return}
+ let h='<div style="font-size:12px;color:#9db3a3;margin:4px 0">'+ERR.length+' erro'+(ERR.length>1?"s":"")+' guardado'+(ERR.length>1?"s":"")+'. Acerte uma situação 2 vezes seguidas e ela sai da lista.</div><button id="rvgo" style="width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700;margin-bottom:6px">Treinar os erros</button>';
+ h+=ERR.slice().reverse().map((e,i)=>{const idx=ERR.length-1-i;return '<div class="er"><div style="display:flex;gap:3px;align-items:center;margin-bottom:6px">'+miniCards(e.hero,"sm")+(e.board&&e.board.length?'<span style="width:8px"></span>'+miniCards(e.board,"sm"):"")+'</div><b>'+sitText(e)+'</b><br>Você: '+anm(e,e.mine)+' · Certo: '+anm(e,e.corr)+'<div style="margin-top:6px;color:#cfe0d4">'+e.expl+'</div><button data-i="'+idx+'">Apagar</button></div>'}).join("");
+ V.innerHTML=h;
+ $("rvgo").onclick=startRev;
+ V.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{ERR.splice(+b.dataset.i,1);store("treinoRCErr",ERR);updNrev();drawRev()});
+}
+function startRev(){
+ if(!ERR.length)return drawRev();
+ const i=(Math.random()*ERR.length)|0,e=ERR[i];
+ const V=$("revView"),pre=e.ph==="pre";
+ const btns=pre?(e.raised?[["F","Correr"],["C","Pagar"],["K","Aumentar"]]:[["F","Correr"],["C","Pagar"],["R","Aumentar"]]):(e.facing>0?[["F","Largar"],["C","Pagar"],["K","Aumentar"]]:[["X","Passar"],["R","Apostar"]]);
+ V.innerHTML='<div class="card" style="text-align:center"><div style="font-size:13px;color:#9db3a3;margin-bottom:8px">'+sitText(e)+'</div><div style="display:flex;gap:4px;justify-content:center">'+miniCards(e.hero,"")+'</div>'+(e.board&&e.board.length?'<div style="display:flex;gap:3px;justify-content:center;margin-top:8px">'+miniCards(e.board,"")+'</div>':"")+'</div><div id="rvb" style="display:flex;gap:8px">'+btns.map(b=>'<button data-a="'+b[0]+'" class="b'+(b[0]==="K"||b[0]==="R"?"R":b[0]==="C"?"C":b[0]==="F"?"F":"X")+'" style="flex:1;padding:16px 4px;border:0;border-radius:12px;font-size:17px;font-weight:700;color:#fff">'+b[1]+'</button>').join("")+'</div><div id="rvf"></div>';
+ V.querySelectorAll("#rvb button").forEach(b=>b.onclick=()=>{
+  const a=b.dataset.a,ok=a===e.corr;
+  V.querySelectorAll("#rvb button").forEach(x=>x.disabled=true);
+  e.rev=ok?(e.rev||0)+1:0;
+  let note="";
+  if(ok&&e.rev>=2){ERR.splice(i,1);note="<br><b>Dominada: saiu da lista.</b>"}else if(ok)note="<br>Mais uma vez certa e ela sai da lista.";
+  store("treinoRCErr",ERR);updNrev();
+  $("rvf").innerHTML='<div class="card" style="border-color:'+(ok?"#4cd98a":"#e05757")+'"><h4>'+(ok?"Certo!":"Errou. O certo era: "+anm(e,e.corr))+'</h4>'+e.expl+note+'<button id="rvn" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700">'+(ERR.length?"Próximo":"Voltar à lista")+'</button></div>';
+  $("rvn").onclick=ERR.length?startRev:drawRev;
+ });
+}
+
 let G={dealer:(Math.random()*6)|0};
 function seatOfPos(p){for(let s=0;s<6;s++)if(G.pos[s]===p)return s}
 function newHand(){
@@ -265,7 +357,7 @@ function showFb(ok,title,body,btn,fn,extra){
  f.querySelector("button").onclick=()=>{f.style.display="none";fn()};
  f.scrollIntoView({block:"nearest",behavior:"smooth"});
 }
-function score(ok){if(ok){ST.a++;ST.s++}else{ST.e++;ST.s=0}saveSt()}
+function score(ok,ph,pos){if(ok){ST.a++;ST.s++}else{ST.e++;ST.s=0}saveSt();logDec(ok,ph,pos)}
 const NAME={F:"Correr (largar)",C:"Pagar",R:"Aumentar",K:"Aumentar",X:"Passar"};
 function handHint(h){
  const hi=h[0],lo=h[1],pair=hi===lo,su=h[2]==="s";
@@ -312,12 +404,14 @@ function preAct(a){
  let ok=act===corr;
  // SB sem aumento: limp aceito como mistura
  if(!ok&&!raised&&G.hp==="SB"&&corr==="R"&&act==="C")ok=true;
- score(ok);
+ score(ok,"pre",G.hp);
  const eff=ok?act:corr;
  const cname=eff==="R"?"Aumentar 3 BB":eff==="K"?"Reaumentar (~9 BB)":eff==="C"?"Pagar":"Correr";
  if(!ok){
   const cn=corr==="R"?"Aumentar 3 BB":corr==="K"?"Reaumentar (~9 BB)":corr==="C"?"Pagar":"Correr";
-  showFb(false,"Errou. O certo era: "+cn,explainPre(act,corr),"Próxima mão",newHand);
+  const ex=explainPre(act,corr);
+  logErr({ph:"pre",pos:G.hp,key:G.key,hero:G.hero.slice(),raised,k:G.k,mine:act,corr:corr,expl:ex});
+  showFb(false,"Errou. O certo era: "+cn,ex,"Próxima mão",newHand);
   return;
  }
  const reason=(eff==="F")?"Correr é a jogada certa: "+explainShort():"Mão forte para "+(eff==="C"?"pagar":"aumentar")+": "+explainShort();
@@ -427,8 +521,8 @@ function postAct(a){
  const r=postEval();let act=a;
  let ok=act===r.a;
  const cname={F:"Largar",C:"Pagar",K:"Aumentar",X:"Passar",R:"Apostar"}[r.a];
- score(ok);
- if(!ok){showFb(false,"Errou. O certo era: "+cname,postExplain(act,r),"Próxima mão",newHand);return}
+ score(ok,G.stage,G.hp);
+ if(!ok){const ex=postExplain(act,r);logErr({ph:G.stage,pos:G.hp,hero:G.hero.slice(),board:G.board.slice(),facing:G.facing,pot:G.pot,mine:act,corr:r.a,expl:ex});showFb(false,"Errou. O certo era: "+cname,ex,"Próxima mão",newHand);return}
  const eq=Math.round(r.eq*100);
  const reason="Equidade "+eq+"%."+(G.facing>0?" Precisava de "+Math.round(r.req*100)+"%.":"");
  resolve(act,r,reason);
@@ -483,5 +577,5 @@ function endStreet(title,reason){
  showFb(true,title,reason,G.stage==="flop"?"Ver o turn":"Ver o river",next);
 }
 function finish(ok,title,body){showFb(true,title,body,"Próxima mão",()=>{G.showOpp=false;newHand()})}
-saveSt();newHand();
+saveSt();updNrev();newHand();
 </script></body></html>
