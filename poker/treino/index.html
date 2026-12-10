@@ -49,7 +49,7 @@ body{margin:0;background:#0d1712;color:#eaf2ec;font-family:system-ui,sans-serif;
 #fb button{margin-top:10px;width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700}
 #fb .sm{font-size:12px;color:#b8cfc0;margin-top:6px}
 #tabs{display:flex;gap:6px;margin:4px 0 8px}
-#tabs button{flex:1;padding:9px 2px;border:0;border-radius:10px;background:#18271f;color:#9db3a3;font-size:13px;font-weight:600}
+#tabs{flex-wrap:wrap}#tabs button{flex:1 1 30%;padding:9px 2px;border:0;border-radius:10px;background:#18271f;color:#9db3a3;font-size:13px;font-weight:600}
 #tabs button.on{background:#2e8b57;color:#fff}
 .card{background:#14231b;border:1px solid #24402f;border-radius:12px;padding:10px 12px;margin:8px 0}
 .card h4{margin:0 0 8px;font-size:14px;color:#cfe0d4}
@@ -69,7 +69,7 @@ body{margin:0;background:#0d1712;color:#eaf2ec;font-family:system-ui,sans-serif;
 small{display:block;color:#7f9887;font-size:11px;margin-top:10px;line-height:1.4}
 #rst{background:none;border:1px solid #2c4a38;color:#9db3a3;border-radius:8px;padding:3px 8px;font-size:11px}
 </style></head><body><div id="app">
-<div id="tabs"><button id="t0" class="on">Treinar</button><button id="t1">Estat.</button><button id="t2">Revisar <span id="nrev"></span></button><button id="t3">Aposta</button><button id="t4">Outs</button></div>
+<div id="tabs"><button id="t0" class="on">Treinar</button><button id="t1">Estat.</button><button id="t2">Revisar <span id="nrev"></span></button><button id="t3">Aposta</button><button id="t4">Outs</button><button id="t5">Nota</button></div>
 <div id="top"><div>Acertos <b id="sa">0</b> · Erros <b id="se">0</b> · Sequência <b id="ss">0</b></div><button id="rst">zerar placar</button></div>
 <div id="gameView">
 <div id="tbl"><div id="felt"></div><div id="center"><div id="pot"></div><div id="board"></div></div></div>
@@ -82,6 +82,7 @@ small{display:block;color:#7f9887;font-size:11px;margin-top:10px;line-height:1.4
 <div id="revView" style="display:none"></div>
 <div id="lerView" style="display:none"></div>
 <div id="outView" style="display:none"></div>
+<div id="notView" style="display:none"></div>
 <small>Mesa de 6 jogadores, 100 big blinds (Rush & Cash). Meia = small blind (0,5), cheia = big blind (1). Aumento padrão: 3 big blinds. Depois do flop o treino é contra um único adversário. As respostas certas vêm das regras do app (Harrington e Kill Phil). Elas são uma boa base, mas não garantem lucro.</small>
 </div>
 <script>
@@ -242,11 +243,85 @@ function logDec(ok,ph,pos){LOG.push({t:Date.now(),ok:ok?1:0,ph:ph,pos:pos});if(L
 function logErr(e){e.t=Date.now();e.rev=0;ERR.push(e);if(ERR.length>300)ERR=ERR.slice(-300);store("treinoRCErr",ERR);updNrev()}
 function updNrev(){$("nrev").textContent=ERR.length?"("+ERR.length+")":""}
 function showTab(i){
- ["gameView","statsView","revView","lerView","outView"].forEach((id,j)=>{$(id).style.display=j===i?"":"none"});
- [0,1,2,3,4].forEach(j=>$("t"+j).className=j===i?"on":"");
- if(i===1)drawStats();if(i===2)drawRev();if(i===3)lerNew();if(i===4)outNew();
+ ["gameView","statsView","revView","lerView","outView","notView"].forEach((id,j)=>{$(id).style.display=j===i?"":"none"});
+ [0,1,2,3,4,5].forEach(j=>$("t"+j).className=j===i?"on":"");
+ if(i===1)drawStats();if(i===2)drawRev();if(i===3)lerNew();if(i===4)outNew();if(i===5)notNew();
 }
-["t0","t1","t2","t3","t4"].forEach((id,i)=>$(id).onclick=()=>showTab(i));
+["t0","t1","t2","t3","t4","t5"].forEach((id,i)=>$(id).onclick=()=>showTab(i));
+/* ===== Nota (Chen) ===== */
+let NOT=load("treinoNot",{a:0,e:0}),NQ=null;
+const CRK="AKQJT98765432",CPV=i=>i===0?10:i===1?8:i===2?7:i===3?6:(14-i)/2;
+const CNAME={A:"Ás",K:"Rei",Q:"Dama",J:"Valete",T:"10"};
+function chenCalc(h){
+ const a=CRK.indexOf(h[0]),b=CRK.indexOf(h[1]),su=h[2]==="s",pair=h[0]===h[1],L=[];
+ const rn=x=>CNAME[x]||x;
+ if(pair){const v=CPV(a),t=Math.max(5,v*2);L.push("Par de "+rn(h[0])+": carta vale "+v+", dobra para "+v*2+(v*2<5?" e sobe para o mínimo de 5":""));return {n:Math.ceil(t),L:L}}
+ const hi=Math.min(a,b),lo=Math.max(a,b);let t=CPV(hi);
+ L.push("Carta mais alta ("+rn(CRK[hi])+"): "+t);
+ if(su){t+=2;L.push("Mesmo naipe: +2")}
+ const gap=lo-hi-1,pen=gap===0?0:gap===1?1:gap===2?2:gap===3?4:5;
+ if(gap===0)L.push("Cartas lado a lado: 0");else L.push("Espaço ("+gap+" carta"+(gap>1?"s":"")+" no meio): −"+pen);
+ t-=pen;
+ if(gap<=1&&hi>=3){t+=1;L.push("Conectadas e abaixo da Dama: +1")}
+ const r=Math.ceil(t);if(r!==t)L.push("Arredonda para cima: "+r);
+ return {n:r,L:L};
+}
+const NOPEN={UTG:11,HJ:8,CO:7,BTN:5,SB:5},NPAY={HJ:11,CO:9,BTN:8,SB:8,BB:5};
+const NPN={UTG:"UTG",HJ:"HJ",CO:"Corte",BTN:"Botão",SB:"Meia",BB:"Cheia"};
+function notRule(h,pos,rp){
+ const c=chenCalc(h).n,pair=h[0]===h[1],mid=pair&&CRK.indexOf(h[0])>=3&&CRK.indexOf(h[0])<=8;
+ if(!rp){ // ninguém aumentou
+  if(mid)return {a:"R",why:"Par médio (JJ a 66) é mão de jogar: aumente 3 BB."};
+  return c>=NOPEN[pos]?{a:"R",why:"Nota "+c+" é pelo menos "+NOPEN[pos]+", o mínimo para abrir de "+NPN[pos]+". Aumente 3 BB."}:{a:"F",why:"Nota "+c+" está abaixo de "+NOPEN[pos]+", o mínimo para abrir de "+NPN[pos]+". Corra."};
+ }
+ if(mid)return {a:"C",why:"Par médio contra um aumento: pague (chance de fazer trinca)."};
+ if(c>=12)return {a:"K",why:"Nota "+c+" é 12 ou mais: mão forte, reaumente."};
+ return c>=NPAY[pos]?{a:"C",why:"Nota "+c+" é pelo menos "+NPAY[pos]+", o mínimo para pagar de "+NPN[pos]+". Só pague, não reaumente."}:{a:"F",why:"Nota "+c+" está abaixo de "+NPAY[pos]+", o mínimo para pagar um aumento de "+NPN[pos]+". Corra."};
+}
+function notNew(){
+ const d=shuffle([...Array(52).keys()]),c1=d[0],c2=d[1];
+ let r1=c1%13,r2=c2%13;if(r1<r2){const t=r1;r1=r2;r2=t}
+ const k=RKP[r1]+RKP[r2];const hh=k[0]===k[1]?k[0]+k[1]:k+(((c1/13)|0)===((c2/13)|0)?"s":"o");
+ const PO=["UTG","HJ","CO","BTN","SB","BB"];
+ const pos=PO[(Math.random()*6)|0];let rp=null;
+ const hi=PO.indexOf(pos);
+ if(Math.random()<.5&&hi>0){const c=PO.slice(0,hi).filter(p=>p!=="SB"&&p!=="BB");rp=c.length?c[(Math.random()*c.length)|0]:null}
+ if(pos==="BB"&&!rp){const c=["UTG","HJ","CO","BTN","SB"];rp=c[(Math.random()*5)|0]}
+ const h2=hh.replace("T","T");
+ const key=hh.length===2?hh:hh;
+ NQ={cards:[c1,c2],h:hh.replace(/./g,(x,i)=>i<2?(x==="T"?"T":x):x),pos:pos,rp:rp,step:1,done:false};
+ // converte para o formato de CRK (A K Q J T 9...)
+ NQ.h=NQ.h;NQ.calc=chenCalc(NQ.h);NQ.rule=notRule(NQ.h,pos,rp);notDraw();
+}
+function notDraw(){
+ const v=$("notView");v.innerHTML="";
+ const sit=NQ.rp?NPN[NQ.rp]+" aumentou para 3 BB":"ninguém entrou antes de você";
+ const t=document.createElement("div");t.className="card";
+ t.innerHTML='<h4>Acertos <b>'+NOT.a+'</b> · Erros <b>'+NOT.e+'</b></h4>Você é <b>'+NPN[NQ.pos]+'</b>. Situação: <b>'+sit+'</b>.<br>'+(NQ.step===1?"<b>Passo 1:</b> qual a nota da mão?":"<b>Passo 2:</b> o que fazer?");
+ v.appendChild(t);
+ const r=document.createElement("div");r.style.cssText="display:flex;gap:6px;justify-content:center;margin:8px 0";NQ.cards.forEach(c=>r.appendChild(cardEl(c)));v.appendChild(r);
+ const b=document.createElement("div");b.id="nbt";b.style.cssText="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap";
+ let opts;
+ if(NQ.step===1){const c=NQ.calc.n,set=new Set([c]);let g=0;while(set.size<4&&g++<60){const x=c+((Math.random()*9|0)-4);if(x>=-1&&x<=20)set.add(x)}opts=shuffle([...set]).map(x=>[x,String(x),"#2a6fb0"])}
+ else opts=NQ.rp?[["F","Correr","#a33"],["C","Pagar","#2a6fb0"],["K","Reaumentar","#2e8b57"]]:[["F","Correr","#a33"],["R","Aumentar","#2e8b57"]];
+ opts.forEach(o=>{const x=document.createElement("button");x.textContent=o[1];x.style.cssText="flex:1;min-width:70px;padding:16px 4px;border:0;border-radius:12px;font-size:18px;font-weight:700;color:#fff;background:"+o[2];x.onclick=()=>NQ.step===1?notAns1(o[0]):notAns2(o[0]);b.appendChild(x)});
+ v.appendChild(b);const f=document.createElement("div");f.id="nfb";v.appendChild(f);
+}
+function notShow(ok,html,btn,fn){
+ const f=$("nfb");f.className="card";f.style.borderColor=ok?"#2e8b57":"#e05757";
+ f.innerHTML=html+'<button id="nnx" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700">'+btn+'</button>';
+ $("nnx").onclick=fn;$("nbt").querySelectorAll("button").forEach(x=>x.disabled=true);
+}
+function notAns1(x){
+ if(NQ.done)return;NQ.done=true;const ok=x===NQ.calc.n;if(ok)NOT.a++;else NOT.e++;store("treinoNot",NOT);
+ let h=(ok?"<b>Certo!</b> ":"<b>Errou.</b> ")+"Nota <b>"+NQ.calc.n+"</b>.<br>• "+NQ.calc.L.join("<br>• ");
+ notShow(ok,h,"Passo 2: decidir",()=>{NQ.step=2;NQ.done=false;notDraw()});
+}
+function notAns2(a){
+ if(NQ.done)return;NQ.done=true;const ok=a===NQ.rule.a;if(ok)NOT.a++;else NOT.e++;store("treinoNot",NOT);
+ const nm={F:"Correr",C:"Pagar",R:"Aumentar 3 BB",K:"Reaumentar"}[NQ.rule.a];
+ notShow(ok,(ok?"<b>Certo!</b> ":"<b>Errou.</b> O certo era: <b>"+nm+"</b>. ")+NQ.rule.why,"Próxima",notNew);
+}
 /* ===== Outs e equity ===== */
 let OUT=load("treinoOut",{a:0,e:0}),OQ=null;
 function outOpts(c,step,lo,hi){
