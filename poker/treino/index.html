@@ -60,8 +60,6 @@ body{margin:0;background:#0d1712;color:#eaf2ec;font-family:system-ui,sans-serif;
 .er{border-left:4px solid #e05757;background:#1c1414;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px}
 .er button{margin-top:6px;padding:8px 12px;border:0;border-radius:8px;background:#3a4a40;color:#fff;font-size:13px;font-weight:700}
 .mix{margin-top:8px;padding:7px 9px;border-radius:8px;background:#3a3000;border:1px solid #ffd23f;color:#ffd23f;font-size:13px;font-weight:600}
-.blf{margin-top:8px;padding:8px 10px;border-radius:8px;background:#2a1a45;border:1px solid #b48cff;color:#e6dbff;font-size:13px;line-height:1.45}
-.blf b{color:#c9a8ff}.blf i{color:#cbb8f0}
 small{display:block;color:#7f9887;font-size:11px;margin-top:10px;line-height:1.4}
 #rst{background:none;border:1px solid #2c4a38;color:#9db3a3;border-radius:8px;padding:3px 8px;font-size:11px}
 </style></head><body><div id="app">
@@ -78,7 +76,7 @@ small{display:block;color:#7f9887;font-size:11px;margin-top:10px;line-height:1.4
 <div id="revView" style="display:none"></div>
 <div id="lerView" style="display:none"></div>
 <div id="outView" style="display:none"></div>
-<small>Mesa de 6 jogadores, 100 big blinds (Rush & Cash). Meia = small blind (0,5), cheia = big blind (1). Aumento padrão: 3 big blinds. Depois do flop o treino é contra um único adversário. As respostas certas vêm das regras do app (Harrington e Kill Phil). Elas são uma boa base, mas não garantem lucro. A caixa roxa aparece quando cabe blefe e explica por quê.</small>
+<small>Mesa de 6 jogadores, 100 big blinds (Rush & Cash). Meia = small blind (0,5), cheia = big blind (1). Aumento padrão: 3 big blinds. Depois do flop o treino é contra um único adversário. As respostas certas vêm das regras do app (Harrington e Kill Phil). Elas são uma boa base, mas não garantem lucro.</small>
 </div>
 <script>
 const EQ={"1":{"22":49.9,"33":53.8,"44":56.9,"55":60.3,"66":63.6,"77":66,"88":69,"99":71.9,"AA":85.2,"AKs":66.8,"AQs":66.4,"AJs":65.5,"ATs":65.1,"A9s":62.4,"A8s":61.3,"A7s":61,"A6s":60.2,"A5s":60,"A4s":58.7,"A3s":58.6,"A2s":57.3,"AKo":65.5,"KK":82.5,"KQs":63.4,"KJs":62.7,"KTs":61.4,"K9s":60.3,"K8s":58.9,"K7s":57.1,"K6s":56.7,"K5s":55.8,"K4s":54.9,"K3s":54.2,"K2s":53.8,"AQo":65.1,"KQo":61.8,"QQ":79.8,"QJs":60.4,"QTs":59.2,"Q9s":57.8,"Q8s":56.3,"Q7s":54.2,"Q6s":53.3,"Q5s":52.6,"Q4s":51.8,"Q3s":51.2,"Q2s":49.6,"AJo":63.3,"KJo":60.4,"QJo":58.2,"JJ":77.4,"JTs":57.1,"J9s":55.3,"J8s":54,"J7s":52.1,"J6s":50.4,"J5s":49.6,"J4s":49.4,"J3s":47.7,"J2s":47.3,"ATo":63,"KTo":59.4,"QTo":57.4,"JTo":55.6,"TT":75.3,"T9s":54.8,"T8s":52.7,"T7s":51.1,"T6s":49.2,"T5s":47,"T4s":47.1,"T3s":45.9,"T2s":44.2,"A9o":60.1,"K9o":57.9,"Q9o":55.5,"J9o":53.6,"T9o":51.3,"98s":51,"97s":49,"96s":47.3,"95s":45.8,"94s":44.2,"93s":43,"92s":42.3,"A8o":60,"K8o":56.6,"Q8o":53.7,"J8o":51.5,"T8o":50,"98o":47.9,"87s":48.3,"86s":46.6,"85s":44.1,"84s":42.5,"83s":40.6,"82s":39.8,"A7o":59.1,"K7o":55.2,"Q7o":51,"J7o":49.7,"T7o":47.5,"97o":45.9,"87o":45.1,"76s":46.1,"75s":43.7,"74s":41.8,"73s":40.1,"72s":38.3,"A6o":57.9,"K6o":54,"Q6o":50.5,"J6o":48.3,"T6o":45.4,"96o":44.7,"86o":43.1,"76o":42.4,"65s":42.8,"64s":41.3,"63s":39.4,"62s":37.7,"A5o":57.6,"K5o":53.3,"Q5o":49.8,"J5o":46.9,"T5o":44.1,"95o":42.8,"85o":41.5,"75o":40.1,"65o":39.7,"54s":41.7,"53s":39.9,"52s":37.8,"A4o":56.8,"K4o":52,"Q4o":49.1,"J4o":46,"T4o":43.4,"94o":40,"84o":39.6,"74o":39.2,"64o":37.9,"54o":38.1,"43s":38.9,"42s":36.9,"A3o":56,"K3o":51.3,"Q3o":48.5,"J3o":45.8,"T3o":42.3,"93o":39.8,"83o":37.6,"73o":37.1,"63o":35.8,"53o":36.7,"43o":35,"32s":36.1,"A2o":55.7,"K2o":51,"Q2o":46.9,"J2o":44.1,"T2o":41.8,"92o":39.3,"82o":36.8,"72o":35.3,"62o":34,"52o":34.2,"42o":33.9,"32o":32.4},"2":{"22":30.9,"33":33.9,"44":37.2,"55":39.6,"66":43.5,"77":46,"88":49.7,"99":53.7,"AA":73.3,"AKs":50.3,"AQs":48.8,"AJs":48.7,"ATs":46.3,"A9s":44.3,"A8s":43.3,"A7s":42.6,"A6s":41.4,"A5s":41.1,"A4s":40.4,"A3s":39.3,"A2s":38.6,"AKo":48.8,"KK":69.1,"KQs":47,"KJs":45.4,"KTs":44.7,"K9s":42.6,"K8s":40.3,"K7s":39.6,"K6s":37.5,"K5s":37.3,"K4s":36.8,"K3s":35.7,"K2s":34.5,"AQo":46.5,"KQo":44.2,"QQ":64.4,"QJs":44.5,"QTs":43.1,"Q9s":40.9,"Q8s":38.6,"Q7s":36.1,"Q6s":36,"Q5s":35.2,"Q4s":34.1,"Q3s":32.7,"Q2s":32.3,"AJo":45,"KJo":43,"QJo":41.2,"JJ":61.4,"JTs":41.9,"J9s":39.7,"J8s":36.8,"J7s":35.2,"J6s":33.5,"J5s":32.3,"J4s":31.9,"J3s":31.2,"J2s":30.2,"ATo":44.7,"KTo":41.5,"QTo":40,"JTo":39.3,"TT":57.8,"T9s":38.3,"T8s":36.7,"T7s":34.9,"T6s":32.9,"T5s":31.1,"T4s":29.5,"T3s":29.5,"T2s":29,"A9o":41.8,"K9o":39.5,"Q9o":37,"J9o":36.1,"T9o":36,"98s":36.3,"97s":34.1,"96s":32.6,"95s":29.9,"94s":27.9,"93s":28,"92s":27.3,"A8o":40.5,"K8o":37,"Q8o":35.9,"J8o":33.8,"T8o":33.6,"98o":33,"87s":33.7,"86s":31.9,"85s":30.6,"84s":28,"83s":26,"82s":25.5,"A7o":38.8,"K7o":35.9,"Q7o":33,"J7o":32.4,"T7o":31.4,"97o":30.7,"87o":30.1,"76s":31.8,"75s":29.9,"74s":28.5,"73s":26.6,"72s":25.3,"A6o":37.2,"K6o":34.3,"Q6o":32.3,"J6o":29.7,"T6o":28.3,"96o":28.9,"86o":28,"76o":28.2,"65s":30.8,"64s":28,"63s":26.6,"62s":24.9,"A5o":38.7,"K5o":33.9,"Q5o":31.1,"J5o":28.7,"T5o":27.2,"95o":26.5,"85o":26.4,"75o":26.7,"65o":26.4,"54s":28.9,"53s":27.2,"52s":25.8,"A4o":37.5,"K4o":32.9,"Q4o":30.1,"J4o":28.4,"T4o":26.5,"94o":24.1,"84o":24.6,"74o":24.4,"64o":24.3,"54o":25.5,"43s":26.4,"42s":24.5,"A3o":36.4,"K3o":32.1,"Q3o":30.1,"J3o":27.1,"T3o":25.4,"93o":24.1,"83o":22.1,"73o":22.8,"63o":22.4,"53o":23.1,"43o":22.5,"32s":23.5,"A2o":35.5,"K2o":31.2,"Q2o":29,"J2o":26.5,"T2o":24.4,"92o":23.3,"82o":21.9,"72o":19.7,"62o":21.3,"52o":21.5,"42o":20.4,"32o":20},"3":{"22":21.6,"33":24.1,"44":26.1,"55":28.3,"66":31.4,"77":33.9,"88":37.1,"99":41,"AA":63.8,"AKs":41.2,"AQs":40.1,"AJs":38.6,"ATs":37.3,"A9s":35.2,"A8s":33.7,"A7s":32.7,"A6s":31.8,"A5s":31.7,"A4s":30.8,"A3s":30.2,"A2s":29.3,"AKo":37.8,"KK":58.1,"KQs":38.3,"KJs":37.4,"KTs":36.1,"K9s":33.1,"K8s":30.7,"K7s":29.9,"K6s":29.4,"K5s":28.2,"K4s":27.5,"K3s":27.3,"K2s":26.8,"AQo":36.9,"KQo":35.4,"QQ":53.6,"QJs":35.8,"QTs":34.4,"Q9s":32,"Q8s":29.5,"Q7s":27,"Q6s":26.9,"Q5s":26.3,"Q4s":25.4,"Q3s":24.8,"Q2s":24.8,"AJo":35.3,"KJo":34.1,"QJo":33.3,"JJ":49.5,"JTs":34.2,"J9s":31.2,"J8s":29.2,"J7s":26.8,"J6s":25,"J5s":24.8,"J4s":23.9,"J3s":23.2,"J2s":22.9,"ATo":34.1,"KTo":32.2,"QTo":31.7,"JTo":31.2,"TT":45.3,"T9s":31,"T8s":28.8,"T7s":26.7,"T6s":24.9,"T5s":23.3,"T4s":22.7,"T3s":21.5,"T2s":21.2,"A9o":31.2,"K9o":29.8,"Q9o":29,"J9o":27.4,"T9o":27.9,"98s":28.7,"97s":26.7,"96s":24.9,"95s":22.8,"94s":21.5,"93s":21,"92s":20.1,"A8o":29.1,"K8o":26.9,"Q8o":25.9,"J8o":25.3,"T8o":25.5,"98o":25.3,"87s":26.2,"86s":24.6,"85s":23.8,"84s":21.9,"83s":19.9,"82s":19.8,"A7o":28.4,"K7o":26.2,"Q7o":23.5,"J7o":22.9,"T7o":23.1,"97o":23,"87o":23.5,"76s":25.2,"75s":23.6,"74s":21.9,"73s":20.3,"72s":18.8,"A6o":27.8,"K6o":25.7,"Q6o":22.9,"J6o":21.5,"T6o":20.9,"96o":21,"86o":21.5,"76o":21.6,"65s":23.5,"64s":22.4,"63s":20.3,"62s":18.5,"A5o":28,"K5o":24.9,"Q5o":22.3,"J5o":20.7,"T5o":19,"95o":18.8,"85o":19.3,"75o":20,"65o":20.2,"54s":22.5,"53s":21.3,"52s":19.5,"A4o":26.7,"K4o":23.5,"Q4o":21.1,"J4o":20.3,"T4o":18.5,"94o":17.5,"84o":17.2,"74o":17.9,"64o":18.1,"54o":19,"43s":20.4,"42s":19,"A3o":26.3,"K3o":22.5,"Q3o":20.6,"J3o":19.4,"T3o":17.7,"93o":16.4,"83o":15.6,"73o":15.9,"63o":16.4,"53o":17.3,"43o":16.5,"32s":18,"A2o":26,"K2o":22.1,"Q2o":19.9,"J2o":18.6,"T2o":17.2,"92o":16.2,"82o":15.5,"72o":14.2,"62o":14.8,"52o":15.1,"42o":14.4,"32o":13.9},"4":{"22":18.1,"33":19.2,"44":20.9,"55":22.3,"66":24.9,"77":26.6,"88":29.6,"99":32.8,"AA":56.2,"AKs":35.6,"AQs":33.3,"AJs":32,"ATs":30.9,"A9s":28,"A8s":27.4,"A7s":26.3,"A6s":25.7,"A5s":26.4,"A4s":25.2,"A3s":25.4,"A2s":23.4,"AKo":32.4,"KK":49.3,"KQs":32.7,"KJs":30.7,"KTs":29.8,"K9s":26.9,"K8s":25.1,"K7s":24.4,"K6s":23.5,"K5s":23.3,"K4s":22,"K3s":22,"K2s":21.4,"AQo":30.2,"KQo":29.4,"QQ":45.2,"QJs":30.1,"QTs":28.8,"Q9s":26.7,"Q8s":24.5,"Q7s":22.7,"Q6s":21.8,"Q5s":21.6,"Q4s":20.6,"Q3s":20.4,"Q2s":19.9,"AJo":28,"KJo":27.2,"QJo":26.9,"JJ":40.3,"JTs":28.6,"J9s":25.9,"J8s":24.1,"J7s":22.1,"J6s":20.3,"J5s":20.2,"J4s":19.5,"J3s":18.6,"J2s":18.5,"ATo":27.5,"KTo":26.9,"QTo":25.5,"JTo":24.9,"TT":36.9,"T9s":26,"T8s":24.1,"T7s":21.6,"T6s":20.5,"T5s":18.8,"T4s":18.4,"T3s":17.7,"T2s":17.4,"A9o":25.2,"K9o":23.6,"Q9o":22.5,"J9o":22.2,"T9o":22.3,"98s":23.9,"97s":22,"96s":20.6,"95s":18.7,"94s":17.4,"93s":17.2,"92s":16.6,"A8o":23.4,"K8o":21,"Q8o":20.2,"J8o":20.2,"T8o":20.4,"98o":20.1,"87s":22.1,"86s":20.3,"85s":18.7,"84s":17.6,"83s":16,"82s":15.7,"A7o":22.9,"K7o":20.4,"Q7o":18.7,"J7o":18.4,"T7o":18.2,"97o":18.4,"87o":18.6,"76s":20.7,"75s":19.6,"74s":18.1,"73s":16.5,"72s":14.9,"A6o":20.6,"K6o":19.6,"Q6o":17.6,"J6o":16.7,"T6o":16.3,"96o":16.4,"86o":16.4,"76o":17.4,"65s":20.1,"64s":18.6,"63s":17.1,"62s":15.9,"A5o":21.5,"K5o":19.1,"Q5o":17.2,"J5o":16.4,"T5o":14.6,"95o":14.8,"85o":14.7,"75o":15.3,"65o":15.9,"54s":19.2,"53s":18,"52s":16.4,"A4o":21,"K4o":18.3,"Q4o":16.5,"J4o":15.6,"T4o":14.2,"94o":13.2,"84o":13.5,"74o":13.9,"64o":14.4,"54o":14.7,"43s":16.9,"42s":15.7,"A3o":20.6,"K3o":17.5,"Q3o":16,"J3o":14.8,"T3o":13.4,"93o":12.7,"83o":11.9,"73o":12.7,"63o":12.8,"53o":13.4,"43o":13.2,"32s":14.5,"A2o":20,"K2o":16.9,"Q2o":15.7,"J2o":13.6,"T2o":13.1,"92o":12.2,"82o":11.2,"72o":10.6,"62o":11.5,"52o":12.2,"42o":11.6,"32o":10.4},"5":{"22":15.6,"33":16.3,"44":16.7,"55":17.9,"66":20.2,"77":21.9,"88":24.6,"99":27,"AA":49.9,"AKs":30.8,"AQs":29.8,"AJs":28,"ATs":27.3,"A9s":24.2,"A8s":23.6,"A7s":22.7,"A6s":22.1,"A5s":22.5,"A4s":21.8,"A3s":21.4,"A2s":20.2,"AKo":27.5,"KK":42.8,"KQs":28.3,"KJs":27.3,"KTs":26.2,"K9s":22.9,"K8s":21,"K7s":20.4,"K6s":19.9,"K5s":19,"K4s":18.7,"K3s":18.8,"K2s":18.6,"AQo":25.6,"KQo":24.9,"QQ":38.6,"QJs":25.9,"QTs":24.9,"Q9s":22.7,"Q8s":20.9,"Q7s":19.4,"Q6s":18.5,"Q5s":18.3,"Q4s":17.5,"Q3s":17.2,"Q2s":16.6,"AJo":24.4,"KJo":23.1,"QJo":22.9,"JJ":33.3,"JTs":25.1,"J9s":22.8,"J8s":20.3,"J7s":19,"J6s":17.3,"J5s":16.4,"J4s":16.5,"J3s":16.2,"J2s":15.2,"ATo":22.9,"KTo":22.2,"QTo":21.6,"JTo":21.6,"TT":29.9,"T9s":22.7,"T8s":20.9,"T7s":18.7,"T6s":17.5,"T5s":16,"T4s":15.7,"T3s":15.6,"T2s":14.6,"A9o":20.8,"K9o":19.5,"Q9o":19,"J9o":18.4,"T9o":18.4,"98s":20.2,"97s":19.6,"96s":17.5,"95s":15.7,"94s":14.7,"93s":14.3,"92s":14,"A8o":19.4,"K8o":17.3,"Q8o":16.8,"J8o":16.8,"T8o":16.4,"98o":16.5,"87s":19.4,"86s":17.5,"85s":16.1,"84s":15.7,"83s":13.7,"82s":13,"A7o":18.3,"K7o":16.5,"Q7o":15,"J7o":14.9,"T7o":15,"97o":15,"87o":15.5,"76s":17.8,"75s":16.9,"74s":15.4,"73s":13.8,"72s":12.8,"A6o":17.5,"K6o":16,"Q6o":14.3,"J6o":13.3,"T6o":13.4,"96o":13.7,"86o":14.3,"76o":14.5,"65s":16.7,"64s":16.4,"63s":14.1,"62s":12.9,"A5o":18.3,"K5o":15.4,"Q5o":14.1,"J5o":12.3,"T5o":12.1,"95o":11.6,"85o":12.1,"75o":12.9,"65o":13.6,"54s":16.3,"53s":15.3,"52s":13.6,"A4o":17.7,"K4o":14.7,"Q4o":13.4,"J4o":12.2,"T4o":11.4,"94o":10.5,"84o":10.8,"74o":11.6,"64o":12.5,"54o":12.8,"43s":14.7,"42s":13.6,"A3o":16.6,"K3o":14.3,"Q3o":13.2,"J3o":11.7,"T3o":11.2,"93o":9.8,"83o":9.2,"73o":9.7,"63o":10.7,"53o":11.6,"43o":11.1,"32s":12.9,"A2o":16.3,"K2o":13.9,"Q2o":12.5,"J2o":11.6,"T2o":10.8,"92o":9.9,"82o":9.3,"72o":8.6,"62o":9.1,"52o":9.8,"42o":9.3,"32o":9.1}};
@@ -401,7 +399,7 @@ function drawRev(){
  const V=$("revView");
  if(!ERR.length){V.innerHTML='<div class="card" style="text-align:center;color:#9db3a3">Nenhum erro para revisar. Continue treinando.</div>';return}
  let h='<div style="font-size:12px;color:#9db3a3;margin:4px 0">'+ERR.length+' erro'+(ERR.length>1?"s":"")+' guardado'+(ERR.length>1?"s":"")+'. Acerte uma situação 2 vezes seguidas e ela sai da lista.</div><button id="rvgo" style="width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700;margin-bottom:6px">Treinar os erros</button>';
- h+=ERR.slice().reverse().map((e,i)=>{const idx=ERR.length-1-i;return '<div class="er"><div style="display:flex;gap:3px;align-items:center;margin-bottom:6px">'+miniCards(e.hero,"sm")+(e.board&&e.board.length?'<span style="width:8px"></span>'+miniCards(e.board,"sm"):"")+'</div><b>'+sitText(e)+'</b><br>Você: '+anm(e,e.mine)+' · Certo: '+anm(e,e.corr)+(e.alt?' ou '+anm(e,e.alt)+(e.altNB?'':' (blefe)'):'')+'<div style="margin-top:6px;color:#cfe0d4">'+e.expl+'</div><button data-i="'+idx+'">Apagar</button></div>'}).join("");
+ h+=ERR.slice().reverse().map((e,i)=>{const idx=ERR.length-1-i;return '<div class="er"><div style="display:flex;gap:3px;align-items:center;margin-bottom:6px">'+miniCards(e.hero,"sm")+(e.board&&e.board.length?'<span style="width:8px"></span>'+miniCards(e.board,"sm"):"")+'</div><b>'+sitText(e)+'</b><br>Você: '+anm(e,e.mine)+' · Certo: '+anm(e,e.corr)+'<div style="margin-top:6px;color:#cfe0d4">'+e.expl+'</div><button data-i="'+idx+'">Apagar</button></div>'}).join("");
  V.innerHTML=h;
  $("rvgo").onclick=startRev;
  V.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{ERR.splice(+b.dataset.i,1);store("treinoRCErr",ERR);updNrev();drawRev()});
@@ -413,13 +411,13 @@ function startRev(){
  const btns=pre?(e.limp?[["X","Passar"],["R","Aumentar"]]:e.raised?[["F","Correr"],["C","Pagar"],["K","Aumentar"]]:[["F","Correr"],["C","Pagar"],["R","Aumentar"]]):(e.facing>0?[["F","Largar"],["C","Pagar"],["K","Aumentar"]]:[["X","Passar"],["R","Apostar"]]);
  V.innerHTML='<div class="card" style="text-align:center"><div style="font-size:13px;color:#9db3a3;margin-bottom:8px">'+sitText(e)+'</div><div style="display:flex;gap:4px;justify-content:center">'+miniCards(e.hero,"")+'</div>'+(e.board&&e.board.length?'<div style="display:flex;gap:3px;justify-content:center;margin-top:8px">'+miniCards(e.board,"")+'</div>':"")+'</div><div id="rvb" style="display:flex;gap:8px">'+btns.map(b=>'<button data-a="'+b[0]+'" class="b'+(b[0]==="K"||b[0]==="R"?"R":b[0]==="C"?"C":b[0]==="F"?"F":"X")+'" style="flex:1;padding:16px 4px;border:0;border-radius:12px;font-size:17px;font-weight:700;color:#fff">'+b[1]+'</button>').join("")+'</div><div id="rvf"></div>';
  V.querySelectorAll("#rvb button").forEach(b=>b.onclick=()=>{
-  const a=b.dataset.a,ok=a===e.corr||(!!e.alt&&a===e.alt);
+  const a=b.dataset.a,ok=a===e.corr;
   V.querySelectorAll("#rvb button").forEach(x=>x.disabled=true);
   e.rev=ok?(e.rev||0)+1:0;
   let note="";
   if(ok&&e.rev>=2){ERR.splice(i,1);note="<br><b>Dominada: saiu da lista.</b>"}else if(ok)note="<br>Mais uma vez certa e ela sai da lista.";
   store("treinoRCErr",ERR);updNrev();
-  $("rvf").innerHTML='<div class="card" style="border-color:'+(ok?"#4cd98a":"#e05757")+'"><h4>'+(ok?"Certo!":"Errou. O certo era: "+anm(e,e.corr)+(e.alt?" ou "+anm(e,e.alt)+(e.altNB?"":" (blefe)"):""))+'</h4>'+e.expl+note+'<button id="rvn" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700">'+(ERR.length?"Próximo":"Voltar à lista")+'</button></div>';
+  $("rvf").innerHTML='<div class="card" style="border-color:'+(ok?"#4cd98a":"#e05757")+'"><h4>'+(ok?"Certo!":"Errou. O certo era: "+anm(e,e.corr))+'</h4>'+e.expl+note+'<button id="rvn" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700">'+(ERR.length?"Próximo":"Voltar à lista")+'</button></div>';
   $("rvn").onclick=ERR.length?startRev:drawRev;
  });
 }
@@ -434,7 +432,7 @@ function newHand(){
  G.hero=[deck[0],deck[1]];G.oppCards=[deck[2],deck[3]];G.fullBoard=deck.slice(4,9);
  G.board=[];G.folded=[0,0,0,0,0,0];G.contrib=[0,0,0,0,0,0];G.acts=["","","","","",""];G.over=false;G.hb=false;
  G.contrib[seatOfPos("SB")]=0.5;G.contrib[seatOfPos("BB")]=1;
- G.stage="pre";G.showOpp=false;G._oe=null;G.opp=null;G.facing=0;G.raiser=null;G.aggr=false;G.bluff=false;G.note="";
+ G.stage="pre";G.showOpp=false;G._oe=null;G.opp=null;G.facing=0;G.raiser=null;
  // ações antes do herói
  const idx=POSORD.indexOf(G.hp);
  const pr={UTG:.14,HJ:.17,CO:.22,BTN:.34,SB:.3};
@@ -507,15 +505,15 @@ function draw(){
 }
 function showFb(ok,title,body,btn,fn,extra){
  const f=$("fb");f.className=ok?"ok":"no";f.style.display="block";
- f.innerHTML="<h3>"+title+"</h3><div>"+body+"</div>"+(G.note||"")+(extra?'<div class="sm">'+extra+"</div>":"")+"<button>"+btn+"</button>";
- G.note="";f.querySelector("button").onclick=()=>{f.style.display="none";fn()};
+ f.innerHTML="<h3>"+title+"</h3><div>"+body+"</div>"+(extra?'<div class="sm">'+extra+"</div>":"")+"<button>"+btn+"</button>";
+ f.querySelector("button").onclick=()=>{f.style.display="none";fn()};
  f.scrollIntoView({block:"nearest",behavior:"smooth"});
 }
 function score(ok,ph,pos){if(ok){ST.a++;ST.s++}else{ST.e++;ST.s=0}saveSt();logDec(ok,ph,pos)}
 const NAME={F:"Correr (largar)",C:"Pagar",R:"Aumentar",K:"Aumentar",X:"Passar"};
 function handHint(h){
  const hi=h[0],lo=h[1],pair=hi===lo,su=h[2]==="s";
- if(pair)return "AKQ".includes(h[0])?"Par alto: bom para aumentar.":/[JT987]/.test(h[0])||h[0]==="6"?"Par médio (JJ a 66): mão de jogar. Sem aumento antes, prefira aumentar; contra um aumento, pague (de JJ a 88, contra aumento do HJ para trás, reaumentar também vale).":"Par pequeno: bom para ver o flop e torcer pela trinca, não para brigar sozinho.";
+ if(pair)return "AKQ".includes(h[0])?"Par alto: bom para aumentar.":/[JT987]/.test(h[0])||h[0]==="6"?"Par médio (JJ a 66): mão de jogar. Sem aumento antes, prefira aumentar; contra um aumento, pague.":"Par pequeno: bom para ver o flop e torcer pela trinca, não para brigar sozinho.";
  if(hi==="A"&&!"KQ".includes(lo)&&!su)return "Ás fraco sem naipe: perde para ás melhor e ganha só potes pequenos.";
  if(hi==="A"&&!"KQ".includes(lo))return "Ás fraco do mesmo naipe: ajuda com flush, mas ainda é dominado por ás melhor.";
  if(["KQ","KJ","KT","QJ","QT"].includes(hi+lo))return "É uma mão-problema (K-Q, K-J, K-T, Q-J, Q-T): domina e é dominada. Serve para roubar blinds, não para pagar aumento.";
@@ -563,53 +561,6 @@ function mixInfo(){
  const nm={UTG:"de UTG",HJ:"no Meio (HJ)",CO:"no Corte",BTN:"no Botão"}[G.hp];
  return {r:pr,c:100-pr,html:'<div class="mix">Livro (Harrington), '+G.key+" "+nm+": <b>"+pr+"%</b> das vezes aumenta (3 BB) e <b>"+(100-pr)+"%</b> paga (limp). No Rush & Cash os adversários não te acompanham, então misturar ajuda pouco: <b>prefira aumentar</b>. Pagar também é aceito; correr não.</div>"};
 }
-// ===== Blefe: quando cabe e por quê =====
-const STEALP={CO:.35,BTN:.45,SB:.4};
-const DEPOS={CO:"do Corte",BTN:"do Botão",SB:"da Meia"};
-function okLine(a,b){return '<br><i>Contam como certo: '+a+' ou '+b+' (blefe).</i>'}
-function stealHand(key,pos){
- if(key[2]!=="s")return false;
- const h=RKP.indexOf(key[0]),l=RKP.indexOf(key[1]),conn=h-l<=2&&l>=(pos==="CO"?3:2);
- if(pos==="CO")return conn;
- return conn||key[0]==="K"||key[0]==="Q"||(key[0]==="J"&&l>=3);
-}
-function bluffPre(corr){
- const key=G.key;
- if(G.raiser===null&&G.limper===null&&["CO","BTN","SB"].includes(G.hp)&&corr==="F"&&stealHand(key,G.hp)){
-  const n=behindCount(),con=RKP.indexOf(key[0])-RKP.indexOf(key[1])<=2;
-  let t='<div class="blf"><b>Aqui cabe blefe: roubo de blinds.</b> Ninguém entrou e só '+(G.hp==="SB"?"falta a Cheia":"faltam "+n+" jogadores")+' depois de você. Aumentando 3 BB, muitas vezes todos largam e você leva os blinds sem ver o flop. ';
-  t+=con?'Se alguém pagar, '+key.slice(0,2)+' do mesmo naipe ainda pode virar flush ou sequência.':'Se pagarem, o naipe ainda dá chance de flush, e ter um '+(key[0]==="K"?"Rei":key[0]==="Q"?"Dama":"Valete")+' na mão deixa menos mãos fortes para eles.';
-  if(G.hp==="BTN")t+=' E depois do flop você joga por último.';
-  if(G.hp==="SB")t+=' Cuidado: da Meia você joga o flop fora de posição.';
-  return {alt:"R",foldP:STEALP[G.hp],html:t+okLine("Correr","Aumentar")+'</div>'};
- }
- if(G.raiser!==null&&/^A[2-5]s$/.test(key)&&(corr==="F"||corr==="C")&&DEPOS[G.pos[G.raiser]]){
-  const t='<div class="blf"><b>Aqui cabe blefe: reaumento (3-bet) com '+key+'.</b> Quem aumenta '+DEPOS[G.pos[G.raiser]]+' abre muita mão fraca só para roubar os blinds, e um reaumento para 9 BB faz ele largar boa parte delas. O Ás na sua mão deixa menos AA e AK para ele. Se ele pagar, você ainda pode fazer flush ou a sequência baixa (A-2-3-4-5).';
-  return {alt:"K",foldP:.45,html:t+okLine(corr==="F"?"Correr":"Pagar","Reaumentar")+'</div>'};
- }
- return null;
-}
-function bluffPost(r){
- if(G.stage==="river")return null;
- const all=[...G.hero,...G.board],cat=catOf(all),o=countOuts(G.hero,G.board);
- const alt=G.facing>0?"K":"R";
- if(r.a===alt)return null;
- if(cat<=1&&o.s>=8){
-  const st=suitsOf(all),hs=suitsOf(G.hero);let fd=false;for(let i=0;i<4;i++)if(st[i]===4&&hs[i]>0)fd=true;
-  const sd=winMax(all.map(c=>c%13))>=4;
-  const what=fd&&sd?"projeto de flush e de sequência":fd?"projeto de flush":"projeto de sequência";
-  const flop=G.stage==="flop",pc=Math.min(o.s*(flop?4:2),65);
-  const t='<div class="blf"><b>Aqui cabe blefe: semi-blefe.</b> '+(cat===0?"Você ainda não tem mão feita":"Seu par ainda é fraco")+', mas tem '+what+': '+o.s+' outs, cerca de '+pc+'% de completar '+(flop?"até o river":"no river")+'. '+(G.facing>0?"Aumentando":"Apostando")+', você ganha de dois jeitos: ele larga agora, ou você completa depois.';
-  const base=G.facing>0?(r.a==="F"?"Largar":"Pagar"):"Passar";
-  return {alt,html:t+okLine(base,G.facing>0?"Aumentar":"Apostar")+'</div>'};
- }
- if(G.stage==="flop"&&G.aggr&&G.facing===0&&r.a==="X"&&!wetB(G.board)&&catOf(all)<=catOf(G.board)){
-  const high=G.board.some(c=>c%13>=10);
-  const t='<div class="blf"><b>Aqui cabe blefe: aposta de continuação.</b> Você aumentou antes do flop, então ele espera que você tenha mão forte. '+(G.heroFirst?"":"Ele passou, o que costuma mostrar fraqueza. ")+'Esta mesa é seca (sem projeto de flush nem de sequência) e erra a maioria das mãos dele também.'+(high?' Carta alta na mesa (A, K ou Q) combina mais com quem aumentou.':'')+' Uma aposta de 1/3 do pote costuma bastar para ele largar.';
-  return {alt:"R",html:t+okLine("Passar","Apostar")+'</div>'};
- }
- return null;
-}
 function preAct(a){
  const raised=G.raiser!==null,d=G.dec;
  let corr=d.a; // R,F,X,K,C
@@ -617,25 +568,17 @@ function preAct(a){
  const mx=mixInfo();
  if(mx)corr="R";
  let rx=null;
- let both=false;
  if(raised&&/^(JJ|TT|99|88|77|66)$/.test(G.key)){
-  // Harrington, Cash Games vol. I, p. 149-150: pares médios = JJ a 66
-  const po=["SB","BB","UTG","HJ","CO","BTN"],rp=G.pos[G.raiser],inPos=po.indexOf(G.hp)>po.indexOf(rp);
+  const po=["SB","BB","UTG","HJ","CO","BTN"],inPos=po.indexOf(G.hp)>po.indexOf(G.pos[G.raiser]);
   const hi=/^(JJ|TT|99)$/.test(G.key);
-  if(rp!=="UTG"&&/^(JJ|TT|99|88)$/.test(G.key)){
-   corr="C";both=true;
-   rx={html:'<div class="mix">Livro (Harrington, p. 150): contra aumento de posição intermediária ou final, com par de JJ a 88 você provavelmente está na frente. <b>Pagar</b> está certo e <b>reaumentar alto</b> também: o livro sugere pelo menos 4× o aumento (uns 12 BB).</div>'};
-  } else if(hi||inPos){
+  if(hi||inPos){
    corr="C";
-   rx={html:'<div class="mix">Livro (Harrington): par médio contra um aumento é mão de <b>pagar</b>'+(inPos?", ainda mais com posição sobre quem aumentou":"")+". Você tem boas chances de fazer trinca (implied odds). Reaumentar só vale se você ou ele estiver com pouca ficha (short stack). (p. 150)</div>"};
+   rx={html:'<div class="mix">Livro (Harrington): par médio contra um aumento é mão de <b>pagar</b>'+(inPos?", ainda mais com posição sobre quem aumentou":"")+". Você tem boas chances de fazer trinca (implied odds). Reaumentar só vale se você ou ele estiver com pouca ficha (short stack).</div>"};
   }
  }
- let ok=act===corr||(mx&&act==="C")||(both&&act==="K");
+ let ok=act===corr||(mx&&act==="C");
  // SB sem aumento: limp aceito como mistura
  if(!ok&&!raised&&G.hp==="SB"&&corr==="R"&&act==="C")ok=true;
- const bl=bluffPre(corr),isBluff=!ok&&!!bl&&act===bl.alt;
- if(isBluff)ok=true;
- G.note=bl?bl.html:"";
  score(ok,"pre",G.hp);
  const eff=ok?act:corr;
  const cname=eff==="R"?"Aumentar 3 BB":eff==="K"?"Reaumentar (~9 BB)":eff==="C"?"Pagar":eff==="X"?"Passar":"Correr";
@@ -643,33 +586,22 @@ function preAct(a){
   const cn=corr==="R"?"Aumentar 3 BB":corr==="K"?"Reaumentar (~9 BB)":corr==="C"?"Pagar":corr==="X"?"Passar":"Correr";
   let ex=explainPre(act,corr);
   if(mx)ex="Par médio é mão para jogar, não para correr. "+mx.html;
-  if(rx)ex=(both?"Contra esse aumento, esse par é para pagar ou reaumentar. ":"Contra um aumento, esse par é para pagar. ")+rx.html;
-  logErr({ph:"pre",pos:G.hp,key:G.key,hero:G.hero.slice(),raised,limp:G.limper!==null,k:G.k,mine:act,corr:corr,alt:bl?bl.alt:both?"K":null,altNB:both,expl:ex+G.note});
-  G.hb=true;draw();showFb(false,"Errou. O certo era: "+cn+(both?" ou Reaumentar":"")+(bl?" ou "+(bl.alt==="K"?"Reaumentar":"Aumentar")+" (blefe)":""),ex,"Próxima mão",newHand);
+  if(rx)ex="Contra um aumento, esse par é para pagar. "+rx.html;
+  logErr({ph:"pre",pos:G.hp,key:G.key,hero:G.hero.slice(),raised,limp:G.limper!==null,k:G.k,mine:act,corr:corr,expl:ex});
+  G.hb=true;draw();showFb(false,"Errou. O certo era: "+cn,ex,"Próxima mão",newHand);
   return;
  }
  let reason=(eff==="F")?"Correr é a jogada certa: "+explainShort():(eff==="X"?"Mão fraca demais para aumentar: ":"Mão forte para "+(eff==="C"?"pagar":"aumentar")+": ")+explainShort();
  if(mx)reason="Par médio: boa mão para jogar. "+mx.html;
- if(rx)reason=(both?(act==="K"?"Reaumentar é uma das jogadas certas com este par. ":"Pagar é uma das jogadas certas com este par. "):"Pagar é a jogada certa com este par. ")+rx.html;
- const btitle="Certo! Blefe: "+(eff==="K"?"reaumentar (~9 BB).":"aumentar 3 BB.");
- if(isBluff){
-  reason="Você "+(eff==="K"?"reaumenta":"aumenta")+" sem mão forte, contando que "+(eff==="K"?"ele largue":"eles larguem")+".";
-  if(Math.random()<bl.foldP){
-   if(eff==="K"){G.contrib[0]=9;G.acts[0]="Reaumentou 9";G.folded[G.raiser]=1;G.acts[G.raiser]="Largou"}
-   else{G.contrib[0]=3;G.acts[0]="Aumentou 3";POSORD.slice(POSORD.indexOf(G.hp)+1).forEach(p=>{const s2=seatOfPos(p);G.folded[s2]=1;G.acts[s2]="Largou"})}
-   finish(true,btitle,reason+" <b>"+(eff==="K"?"Ele largou":"Todos largaram")+": você ganhou o pote sem ver o flop.</b>");
-   return;
-  }
- }
+ if(rx)reason="Pagar é a jogada certa com este par. "+rx.html;
  if(eff==="F"){
   G.acts[0]="Largou";G.hb=true;draw();
   showFb(true,"Certo! Correr.",reason,"Próxima mão",newHand);
   return;
  }
  G.acts[0]=eff==="X"?"Passou":eff==="C"?"Pagou":(eff==="K"?"Reaumentou 9":"Aumentou 3");
- G.aggr=eff==="R"||eff==="K";
  setupPostflop(eff);
- showFb(true,isBluff?btitle:"Certo! "+cname+".",reason+(isBluff?" "+(eff==="K"?"Ele pagou.":"Alguém pagou."):""),"Ver o flop",startFlop);
+ showFb(true,"Certo! "+cname+".",reason,"Ver o flop",startFlop);
  draw();
 }
 function explainShort(){
@@ -772,17 +704,22 @@ function postExplain(act,r){
  if(o.s>0&&G.board.length<5)t+="<br><i>Você tem "+o.s+" outs fortes"+(o.w?" e mais "+o.w+" que só fazem par":"")+".</i>";
  return t;
 }
+function semiInfo(r){
+ if(G.facing!==0||r.a!=="X"||G.stage!=="flop")return null;
+ const so=countOuts(G.hero,G.board).s;if(so<8)return null;
+ const p=1-((47-so)/47)*((46-so)/46),tot=Math.round((0.3+0.7*p)*100);
+ return {html:'<div class="mix">Semiblefe (Harrington): com '+so+' outs fortes você tem cerca de '+Math.round(p*100)+'% de acertar até o river. Apostar ganha de duas formas: ele larga, ou você acerta o projeto. Exemplo do livro: se ele largar 30% das vezes, sua chance total sobe para cerca de <b>'+tot+'%</b>. Riscos: ele aumentar, você errar o projeto e enfrentar uma aposta grande, ou acertar e perder para uma mão maior. Passar também está certo; use o semiblefe com cuidado.</div>'};
+}
 function postAct(a){
  const r=postEval();let act=a;
- let ok=act===r.a;
- const bl=bluffPost(r),isBluff=!ok&&!!bl&&act===bl.alt;
- if(isBluff)ok=true;
- G.bluff=isBluff;G.note=bl?bl.html:"";
+ const semi=semiInfo(r);
+ let ok=act===r.a||(!!semi&&act==="R");
  const cname={F:"Largar",C:"Pagar",K:"Aumentar",X:"Passar",R:"Apostar"}[r.a];
  score(ok,G.stage,G.hp);
- if(!ok){const ex=postExplain(act,r);logErr({ph:G.stage,pos:G.hp,hero:G.hero.slice(),board:G.board.slice(),facing:G.facing,pot:G.pot,mine:act,corr:r.a,alt:bl?bl.alt:null,expl:ex+G.note});G.hb=true;draw();showFb(false,"Errou. O certo era: "+cname+(bl?" ou "+(bl.alt==="K"?"Aumentar":"Apostar")+" (blefe)":""),ex,"Próxima mão",newHand);return}
+ if(!ok){const ex=postExplain(act,r);logErr({ph:G.stage,pos:G.hp,hero:G.hero.slice(),board:G.board.slice(),facing:G.facing,pot:G.pot,mine:act,corr:r.a,expl:ex});G.hb=true;draw();showFb(false,"Errou. O certo era: "+cname,ex,"Próxima mão",newHand);return}
  const eq=Math.round(r.eq*100);
- const reason=isBluff?"Sua mão ainda não é forte o bastante para "+(act==="K"?"aumentar":"apostar")+" por valor (equidade "+eq+"%, precisa de "+Math.round((act==="K"?r.Tv+.15:r.Tv)*100)+"%), mas aqui funciona como blefe.":"Equidade "+eq+"%."+(G.facing>0?" Precisava de "+Math.round(r.req*100)+"%.":"");
+ let reason="Equidade "+eq+"%."+(G.facing>0?" Precisava de "+Math.round(r.req*100)+"%.":"");
+ if(semi)reason+=(act==="R"?" Semiblefe: apostar com projeto forte é aceito. ":" ")+semi.html;
  resolve(act,r,reason);
 }
 function resolve(act,r,reason){
@@ -794,8 +731,8 @@ function resolve(act,r,reason){
   if(act==="K"){
    const raise=bet*2.5;
    const fold=e<.5?.4:.08;
-   if(Math.random()<fold){G.contrib[0]+=raise;draw();G.acts[G.opp]="Largou";draw();finish(true,G.bluff?"Certo! Blefe: aumentar.":"Certo! Aumentar.",reason+" O adversário largou: você ganhou o pote.");return}
-   G.contrib[0]+=raise;G.contrib[G.opp]+=raise-bet;G.acts[0]="Aumentou";G.acts[G.opp]="Pagou";endStreet(G.bluff?"Certo! Blefe: aumentar.":"Certo! Aumentar.",reason+" Ele pagou.");return
+   if(Math.random()<fold){G.contrib[0]+=raise;draw();G.acts[G.opp]="Largou";draw();finish(true,"Certo! Aumentar.",reason+" O adversário largou: você ganhou o pote.");return}
+   G.contrib[0]+=raise;G.contrib[G.opp]+=raise-bet;G.acts[0]="Aumentou";G.acts[G.opp]="Pagou";endStreet("Certo! Aumentar.",reason+" Ele pagou.");return
   }
  }
  // sem aposta contra
@@ -817,9 +754,9 @@ function resolve(act,r,reason){
   const f=r.wet?.67:.33,amt=f*G.pot;
   G.contrib[0]+=amt;G.acts[0]="Apostou "+fmt(amt);
   const call=e>.42||Math.random()<.25;
-  if(!call){G.acts[G.opp]="Largou";draw();finish(true,(G.bluff?"Certo! Blefe: apostar ":"Certo! Apostar ")+(r.wet?"2/3":"1/3")+" do pote.",reason+" O adversário largou: você ganhou o pote.");return}
+  if(!call){G.acts[G.opp]="Largou";draw();finish(true,"Certo! Apostar "+(r.wet?"2/3":"1/3")+" do pote.",reason+" O adversário largou: você ganhou o pote.");return}
   G.contrib[G.opp]+=amt;G.acts[G.opp]="Pagou";
-  endStreet((G.bluff?"Certo! Blefe: apostar ":"Certo! Apostar ")+(r.wet?"2/3":"1/3")+" do pote.",reason+" Ele pagou.");return
+  endStreet("Certo! Apostar "+(r.wet?"2/3":"1/3")+" do pote.",reason+" Ele pagou.");return
  }
 }
 function endStreet(title,reason){
