@@ -399,8 +399,9 @@ function snap(){let pot=0;G.contrib.forEach(x=>pot+=x);return {pos:G.pos.slice()
 function legacyTb(e){
  const SP=["BTN","SB","BB","UTG","HJ","CO"],PO=["UTG","HJ","CO","BTN","SB","BB"],i0=SP.indexOf(e.pos);
  const pos=[0,1,2,3,4,5].map(s=>SP[(i0+s)%6]);
- const folded=pos.map((p,s)=>s!==0&&e.ph==="pre"&&PO.indexOf(p)<PO.indexOf(e.pos)?1:0);
- return {pos:pos,folded:folded,acts:pos.map((p,s)=>folded[s]?"Largou":""),pot:e.pot||null,legacy:1};
+ const unk=e.ph==="pre"&&(e.raised||e.limp);
+ const folded=pos.map((p,s)=>s!==0&&e.ph==="pre"&&!unk&&PO.indexOf(p)<PO.indexOf(e.pos)?1:0);
+ return {pos:pos,folded:folded,acts:pos.map((p,s)=>folded[s]?"Largou":""),pot:e.pot||null,legacy:1,unk:unk};
 }
 function tblHTML(e){
  const t=e.tb||legacyTb(e);
@@ -412,7 +413,13 @@ function tblHTML(e){
  h+='<div class="ctr"><div class="pt">'+(t.pot?"Pote: "+fmt(t.pot)+" BB":"")+'</div><div class="bd">'+((e.board&&e.board.length)?miniCards(e.board,""):"")+'</div></div></div>';
  return h;
 }
-function nPlayers(e){const t=e.tb||legacyTb(e);let n=0;t.folded.forEach((f,s)=>{if(!f||s===0)n++});return n}
+function nPlayers(e){
+ if(e.tb){let n=0;e.tb.folded.forEach((f,s)=>{if(!f||s===0)n++});return n}
+ if(e.ph!=="pre")return 2;
+ if(e.raised||e.limp)return null;
+ const t=legacyTb(e);let n=0;t.folded.forEach((f,s)=>{if(!f||s===0)n++});return n;
+}
+function nPlTxt(e){const n=nPlayers(e);return n==null?"":" · "+n+(n===1?" jogador":" jogadores")+" na mão"}
 function sitText(e){
  if(e.ph==="pre")return POSNM[e.pos]+" · "+(e.raised?"alguém aumentou para 3":e.limp?"alguém só pagou (limp)":"ninguém entrou");
  return PHN[e.ph]+" · "+POSNM[e.pos]+" · pote "+fmt(e.pot)+" BB"+(e.facing>0?" · apostaram "+Math.round(e.facing*100)+"% do pote":" · sem aposta contra você");
@@ -422,7 +429,7 @@ function drawRev(){
  const V=$("revView");
  if(!ERR.length){V.innerHTML='<div class="card" style="text-align:center;color:#9db3a3">Nenhum erro para revisar. Continue treinando.</div>';return}
  let h='<div style="font-size:12px;color:#9db3a3;margin:4px 0">'+ERR.length+' erro'+(ERR.length>1?"s":"")+' guardado'+(ERR.length>1?"s":"")+'. Acerte uma situação 2 vezes seguidas e ela sai da lista.</div><button id="rvgo" style="width:100%;padding:13px;border:0;border-radius:10px;background:#2e8b57;color:#fff;font-size:16px;font-weight:700;margin-bottom:6px">Treinar os erros</button>';
- h+=ERR.slice().reverse().map((e,i)=>{const idx=ERR.length-1-i;return '<div class="er"><div style="display:flex;gap:3px;align-items:center;margin-bottom:6px">'+miniCards(e.hero,"sm")+(e.board&&e.board.length?'<span style="width:8px"></span>'+miniCards(e.board,"sm"):"")+'</div><b>'+sitText(e)+'</b> · '+nPlayers(e)+' jogadores na mão<br>Você: '+anm(e,e.mine)+' · Certo: '+anm(e,e.corr)+'<div style="margin-top:6px;color:#cfe0d4">'+e.expl+'</div><button data-i="'+idx+'">Apagar</button></div>'}).join("");
+ h+=ERR.slice().reverse().map((e,i)=>{const idx=ERR.length-1-i;return '<div class="er"><div style="display:flex;gap:3px;align-items:center;margin-bottom:6px">'+miniCards(e.hero,"sm")+(e.board&&e.board.length?'<span style="width:8px"></span>'+miniCards(e.board,"sm"):"")+'</div><b>'+sitText(e)+'</b>'+nPlTxt(e)+'<br>Você: '+anm(e,e.mine)+' · Certo: '+anm(e,e.corr)+'<div style="margin-top:6px;color:#cfe0d4">'+e.expl+'</div><button data-i="'+idx+'">Apagar</button></div>'}).join("");
  V.innerHTML=h;
  $("rvgo").onclick=startRev;
  V.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{ERR.splice(+b.dataset.i,1);store("treinoRCErr",ERR);updNrev();drawRev()});
@@ -432,7 +439,7 @@ function startRev(){
  const i=(Math.random()*ERR.length)|0,e=ERR[i];
  const V=$("revView"),pre=e.ph==="pre";
  const btns=pre?(e.limp?[["X","Passar"],["R","Aumentar"]]:e.raised?[["F","Correr"],["C","Pagar"],["K","Aumentar"]]:[["F","Correr"],["C","Pagar"],["R","Aumentar"]]):(e.facing>0?[["F","Largar"],["C","Pagar"],["K","Aumentar"]]:[["X","Passar"],["R","Apostar"]]);
- V.innerHTML='<div class="card" style="text-align:center"><div style="font-size:13px;color:#9db3a3;margin-bottom:4px">'+sitText(e)+' · '+nPlayers(e)+' jogadores na mão</div>'+tblHTML(e)+'<div style="display:flex;gap:4px;justify-content:center">'+miniCards(e.hero,"")+'</div></div><div id="rvb" style="display:flex;gap:8px">'+btns.map(b=>'<button data-a="'+b[0]+'" class="b'+(b[0]==="K"||b[0]==="R"?"R":b[0]==="C"?"C":b[0]==="F"?"F":"X")+'" style="flex:1;padding:16px 4px;border:0;border-radius:12px;font-size:17px;font-weight:700;color:#fff">'+b[1]+'</button>').join("")+'</div><div id="rvf"></div>';
+ V.innerHTML='<div class="card" style="text-align:center"><div style="font-size:13px;color:#9db3a3;margin-bottom:4px">'+sitText(e)+nPlTxt(e)+'</div>'+((e.tb||e.ph==="pre")?tblHTML(e):"")+'<div style="display:flex;gap:4px;justify-content:center">'+miniCards(e.hero,"")+'</div></div><div id="rvb" style="display:flex;gap:8px">'+btns.map(b=>'<button data-a="'+b[0]+'" class="b'+(b[0]==="K"||b[0]==="R"?"R":b[0]==="C"?"C":b[0]==="F"?"F":"X")+'" style="flex:1;padding:16px 4px;border:0;border-radius:12px;font-size:17px;font-weight:700;color:#fff">'+b[1]+'</button>').join("")+'</div><div id="rvf"></div>';
  V.querySelectorAll("#rvb button").forEach(b=>b.onclick=()=>{
   const a=b.dataset.a,ok=a===e.corr;
   V.querySelectorAll("#rvb button").forEach(x=>x.disabled=true);
